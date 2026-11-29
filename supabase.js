@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════
 
 // ⚠️ استبدل القيمتين بمعلومات مشروعك من Settings → API (مربوط جاهز بمشروعك الحالي)
-const SUPABASE_URL = 'https://roikpeuqdlirpexagjw.supabase.co';
+const SUPABASE_URL = 'https://roikpeuqdilrpexagigw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_MB9oG4sohgXBHX6pg3ae9w_X5KVWIBd';
 
 // تحميل مكتبة Supabase من CDN
