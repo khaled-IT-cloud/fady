@@ -278,7 +278,7 @@ async function render(){
     if(search)list=list.filter(s=>s.full_name.toLowerCase().includes(search.toLowerCase()));
     if(classes.length>1)h+=`<div class="chips"><button class="chip ${!fltClass?'a':''}" data-fc="">كل الشعب</button>${classes.map(c=>`<button class="chip ${fltClass===c.id?'a':''}" data-fc="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;
     if(!list.length)h+='<div class="em">ما في طلاب</div>';
-    else h+=list.map(s=>{
+       else h+=list.map(s=>{
       const my=subs.filter(x=>x.student_id===s.id);
       const byTask={};my.forEach(x=>{if(!byTask[x.task_id]||new Date(x.submitted_at)>new Date(byTask[x.task_id].submitted_at))byTask[x.task_id]=x});
       const acc=Object.values(byTask).filter(x=>x.status==='accepted').length;
@@ -287,7 +287,9 @@ async function render(){
       return `<div class="stu-card"><div class="ava" style="background:${col(s.full_name)}">${esc(s.full_name[0])}</div>
         <div class="info"><b>${esc(s.full_name)}</b>
         <div class="mu">📚 ${cm[s.class_id]?esc(cm[s.class_id].name):'—'} · ${Object.keys(byTask).length} تسليم</div>
-        <div class="stat-row">${acc?`<span class="ok">✓ ${acc}</span>`:''}${pend?`<span class="warn">⏳ ${pend}</span>`:''}${rej?`<span class="bad">✗ ${rej}</span>`:''}</div></div></div>`;
+        <div class="stat-row">${acc?`<span class="ok">✓ ${acc}</span>`:''}${pend?`<span class="warn">⏳ ${pend}</span>`:''}${rej?`<span class="bad">✗ ${rej}</span>`:''}</div></div>
+        <button class="btn" style="width:auto;padding:6px 12px;font-size:.9rem;margin:0;background:var(--go);color:#fff;" data-chat="${s.id}" data-name="${esc(s.full_name)}">💬 محادثة</button>
+      </div>`;
     }).join('');
   }
 
@@ -312,6 +314,9 @@ async function render(){
     catch(e){toast('خطأ في التحميل')}
   });
   const gc=document.getElementById('goCls');if(gc)gc.onclick=()=>formClass();
+    document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{
+    openChat(b.dataset.chat, b.dataset.name);
+  });
 }
 
 async function refresh(){await loadAll();render()}
@@ -324,4 +329,53 @@ $('#logout').onclick=async()=>{await api.signOut();location.href='auth.html'};
   if(!me)return;
   await refresh();
 })();
+  async function openChat(studentId, studentName){
+  const msgs = await api.getMessages(studentId);
+  const html = `
+    <div class="grip"></div>
+    <h2>محادثة مع ${esc(studentName)}</h2>
+    <div id="chatBox" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px;background:var(--bg);border-radius:12px;">
+      ${msgs.map(m=>{
+        const isMe = m.sender_id !== studentId;
+        return `<div style="align-self:${isMe?'flex-start':'flex-end'};background:${isMe?'var(--pr)':'var(--pa)'};color:${isMe?'#fff':'var(--ink)'};padding:8px 12px;border-radius:10px;max-width:80%;border:1px solid var(--bd);">
+          ${m.content?`<div>${esc(m.content)}</div>`:''}
+          ${m.message_files?.map(f=>`<div style="font-size:.75rem;margin-top:4px;background:rgba(0,0,0,.1);padding:4px;border-radius:4px;">📎 ${esc(f.file_name)}</div>`).join('')||''}
+          <div style="font-size:.65rem;opacity:.7;margin-top:4px;">${fmt(m.created_at)}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <input id="chatInput" placeholder="اكتب رسالة..." style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--ink);">
+      <label style="cursor:pointer;background:var(--go);padding:12px;border-radius:12px;color:#fff;">
+        📎 <input type="file" id="chatFile" style="display:none;">
+      </label>
+      <button id="sendChat" class="btn" style="width:auto;padding:0 20px;margin:0;">إرسال</button>
+    </div>
+    <div id="chatFileName" style="font-size:.8rem;color:var(--mu);margin-top:4px;"></div>
+  `;
+  $('#sh').innerHTML = html;
+  $('#sh').classList.add('on');
+  $('#ov').classList.add('on');
+
+  setTimeout(()=>{const cb=$('#chatBox');if(cb)cb.scrollTop=cb.scrollHeight;},100);
+
+  $('#sendChat').onclick = async ()=>{
+    const content = $('#chatInput').value.trim();
+    const file = $('#chatFile').files[0];
+    if(!content && !file) return;
+    $('#sendChat').disabled = true;
+    try {
+      await api.sendMessage({receiverId: studentId, content, files: file?[file]:[]});
+      openChat(studentId, studentName);
+    } catch(e) {
+      toast('خطأ: '+e.message);
+      $('#sendChat').disabled = false;
+    }
+  };
+  
+  $('#chatFile').onchange = e=>{
+    const f = e.target.files[0];
+    $('#chatFileName').textContent = f ? '📎 ' + f.name : '';
+  };
+}
 </script></body></html>
