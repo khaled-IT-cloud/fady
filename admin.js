@@ -172,6 +172,23 @@
             </span>
           </div>
           ${t.description ? `<p class="task-desc">${esc(t.description)}</p>` : ''}
+          ${(t.task_files && t.task_files.length) ? `
+            <div class="task-files-box">
+              <div class="task-files-label">ملفات المهمة المرفقة (${t.task_files.length})</div>
+              <div class="files-list">
+                ${t.task_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <span class="file-size">${esc(humanSize(f.file_size))}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
           <div class="task-meta">
             <span class="pill pill-brand">${esc(cls ? cls.name : 'كل الشعب')}</span>
             <span class="pill pill-gold">آخر موعد: ${esc(fmt(t.deadline))}</span>
@@ -330,14 +347,14 @@
               <div class="cards-grid" style="gap:8px;">
                 ${students.map(stu => {
                   const sSubs = state.submissions.filter(s => s.student_id === stu.id);
-                  const accepted = sSubs.filter(s => s.status === 'accepted').length;
+                  const accepted = sSubs.filter(s => ['p', 'm', 'd', 'accepted'].includes(String(s.status || '').toLowerCase())).length;
                   return `
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);">
                       <div style="display:flex;align-items:center;gap:9px;min-width:0;">
                         <div class="avatar avatar-sm" style="background:${col(stu.full_name)};">${esc((stu.full_name || 'ط').charAt(0))}</div>
                         <div style="min-width:0;">
                           <div style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(stu.full_name)}</div>
-                          <div style="font-size:11.5px;color:var(--ink-muted);">${sSubs.length} تسليم · ${accepted} مقبول</div>
+                          <div style="font-size:11.5px;color:var(--ink-muted);">${sSubs.length} تسليم · ${accepted} ناجح+</div>
                         </div>
                       </div>
                       <button type="button" class="btn btn-soft btn-sm" data-chat-student="${esc(stu.id)}">محادثة</button>
@@ -390,12 +407,91 @@
             <label for="fTaskDesc">التعليمات والوصف</label>
             <textarea id="fTaskDesc" class="textarea" placeholder="اكتب تفاصيل الواجب والملفات المطلوبة...">${esc(t?.description || '')}</textarea>
           </div>
+          ${(t?.task_files && t.task_files.length) ? `
+            <div class="field" id="existingTaskFilesWrap">
+              <label>الملفات المرفقة حالياً</label>
+              <div class="files-list" id="existingTaskFilesList">
+                ${t.task_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <div class="file-chip" style="display:inline-flex;align-items:center;gap:6px;" data-existing-tf="${esc(f.id)}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <button type="button" class="icon-btn" style="width:24px;height:24px;" data-remove-tf="${esc(f.id)}" data-remove-tf-path="${esc(f.file_path)}" aria-label="حذف الملف">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <div class="field" style="margin-bottom:0;">
+            <label for="fTaskFiles">إرفاق ملفات مع المهمة (اختياري — PDF، صور، Word، ZIP)</label>
+            <input id="fTaskFiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.zip,.txt" style="display:none;">
+            <button type="button" class="btn btn-surface btn-sm" id="pickTaskFilesBtn" style="width:100%;justify-content:center;border-style:dashed;">
+              + اختر ملفات لإرفاقها للطلاب (حتى 10MB لكل ملف)
+            </button>
+            <div class="files-list" id="pickedTaskFilesList" style="margin-top:8px;"></div>
+          </div>
         </form>
       `,
       footHtml: `
         <button type="button" class="btn btn-surface" data-cancel-task>إلغاء</button>
         <button type="button" class="btn btn-primary" id="saveTaskBtn">${t ? 'حفظ التعديلات' : 'نشر المهمة'}</button>
       `
+    });
+
+    let taskPickedFiles = [];
+    const fileInput = sheet.querySelector('#fTaskFiles');
+    const pickedList = sheet.querySelector('#pickedTaskFilesList');
+
+    function renderPickedTaskFiles() {
+      if (!pickedList) return;
+      pickedList.innerHTML = taskPickedFiles.map((f, idx) => {
+        const ic = fileIcon(f.type, f.name);
+        return `
+          <div class="file-chip" style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+            <span class="file-name">${esc(f.name)}</span>
+            <span class="file-size">${esc(humanSize(f.size))}</span>
+            <button type="button" class="icon-btn" style="width:24px;height:24px;" data-rm-picked-tf="${idx}" aria-label="إزالة">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    sheet.querySelector('#pickTaskFilesBtn')?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', () => {
+      for (const f of Array.from(fileInput.files || [])) {
+        const vErr = validateFile(f);
+        if (vErr) { AppUI.toast(vErr, 'error'); continue; }
+        taskPickedFiles.push(f);
+      }
+      fileInput.value = '';
+      renderPickedTaskFiles();
+    });
+
+    sheet.addEventListener('click', async ev => {
+      const rmNew = ev.target.closest('[data-rm-picked-tf]');
+      if (rmNew) {
+        taskPickedFiles.splice(Number(rmNew.dataset.rmPickedTf), 1);
+        renderPickedTaskFiles();
+        return;
+      }
+      const rmOld = ev.target.closest('[data-remove-tf]');
+      if (rmOld) {
+        const fid = rmOld.dataset.removeTf;
+        const fpath = rmOld.dataset.removeTfPath;
+        rmOld.disabled = true;
+        try {
+          await api.deleteTaskFile(fid, fpath);
+          rmOld.closest('[data-existing-tf]')?.remove();
+          AppUI.toast('تم حذف الملف من المهمة', 'gold');
+          await loadAll();
+        } catch (err) {
+          AppUI.toast(api.translateAuthError(err), 'error');
+          rmOld.disabled = false;
+        }
+      }
     });
 
     sheet.querySelector('[data-cancel-task]')?.addEventListener('click', () => AppUI.closeSheet('task-sheet'));
@@ -410,7 +506,7 @@
       }
       const btn = sheet.querySelector('#saveTaskBtn');
       btn.disabled = true;
-      btn.textContent = 'جارٍ الحفظ...';
+      btn.textContent = taskPickedFiles.length ? 'جارٍ الحفظ ورفع الملفات...' : 'جارٍ الحفظ...';
       try {
         await api.saveTask({
           id: t?.id,
@@ -418,7 +514,8 @@
           desc,
           classId,
           deadline: new Date(dlVal).toISOString(),
-          closed: t ? !!t.closed : false
+          closed: t ? !!t.closed : false,
+          files: taskPickedFiles
         });
         AppUI.closeSheet('task-sheet');
         AppUI.toast(t ? 'تم تحديث المهمة بنجاح' : 'تم نشر المهمة للطلاب!', 'success');
@@ -537,34 +634,40 @@
         </div>
       `,
       footHtml: `
-        <button type="button" class="btn btn-danger" id="btnRejectSub">رفض ✗</button>
-        <button type="button" class="btn btn-success" id="btnAcceptSub">قبول ✓</button>
+        <div class="grade-grid" role="group" aria-label="اختر التقييم">
+          <button type="button" class="grade-btn g-u ${stClass(s.status) === 'u' ? 'is-current' : ''}" data-grade="u"><strong>U</strong><span>رسوب</span></button>
+          <button type="button" class="grade-btn g-p ${stClass(s.status) === 'p' ? 'is-current' : ''}" data-grade="p"><strong>P</strong><span>نجاح</span></button>
+          <button type="button" class="grade-btn g-m ${stClass(s.status) === 'm' ? 'is-current' : ''}" data-grade="m"><strong>M</strong><span>تفوق</span></button>
+          <button type="button" class="grade-btn g-d ${stClass(s.status) === 'd' ? 'is-current' : ''}" data-grade="d"><strong>D</strong><span>امتياز</span></button>
+        </div>
       `
     });
 
+    const gradeBtns = Array.from(sheet.querySelectorAll('[data-grade]'));
     const handleDecision = async status => {
       const note = sheet.querySelector('#fTeacherNote').value.trim();
-      const b1 = sheet.querySelector('#btnAcceptSub');
-      const b2 = sheet.querySelector('#btnRejectSub');
-      b1.disabled = true; b2.disabled = true;
+      gradeBtns.forEach(b => (b.disabled = true));
       try {
         await api.updateSubmissionStatus(s.id, status, note);
         AppUI.closeSheet('review-sheet');
-        if (status === 'accepted') {
+        if (status === 'd' || status === 'm') {
           AppUI.celebrate();
-          AppUI.toast(`تم قبول تسليم ${stuName} ✓`, 'success');
+          AppUI.toast(`تم تقييم ${stuName}: ${stLabel(status)} 🎉`, 'success');
+        } else if (status === 'p') {
+          AppUI.toast(`تم تقييم ${stuName}: ${stLabel(status)} ✓`, 'success');
         } else {
-          AppUI.toast(`تم رفض تسليم ${stuName} وإرسال الملاحظة`, 'gold');
+          AppUI.toast(`تم تقييم ${stuName}: ${stLabel(status)}`, 'gold');
         }
         await loadAll();
       } catch (err) {
         AppUI.toast(api.translateAuthError(err), 'error');
-        b1.disabled = false; b2.disabled = false;
+        gradeBtns.forEach(b => (b.disabled = false));
       }
     };
 
-    sheet.querySelector('#btnAcceptSub')?.addEventListener('click', () => handleDecision('accepted'));
-    sheet.querySelector('#btnRejectSub')?.addEventListener('click', () => handleDecision('rejected'));
+    gradeBtns.forEach(btn => {
+      btn.addEventListener('click', () => handleDecision(btn.dataset.grade));
+    });
   }
 
   // ─── File Opening (Inline Lightbox for Images, Signed Download for Docs) ───

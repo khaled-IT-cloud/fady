@@ -1169,3 +1169,60 @@ a { color: inherit; text-decoration: none; }
 @media (min-width: 960px) {
   .desktop-title { display: block; }
 }
+
+/* ─── BTEC Grades (U / P / M / D) ─── */
+.pill-u { background: var(--danger-bg); color: var(--danger); font-weight: 800; }
+.pill-p { background: var(--success-bg); color: var(--success); font-weight: 800; }
+.pill-m { background: var(--info-bg); color: var(--info); font-weight: 800; }
+.pill-d { background: var(--gold-soft); color: #9a6b08; font-weight: 900; }
+[data-theme="dark"] .pill-d { color: #f6cf65; }
+
+.feedback-box.u { border-color: rgba(220, 38, 38, 0.35); background: var(--danger-bg); }
+.feedback-box.p { border-color: rgba(16, 185, 129, 0.35); background: var(--success-bg); }
+.feedback-box.m { border-color: rgba(59, 130, 246, 0.35); background: var(--info-bg); }
+.feedback-box.d { border-color: rgba(212, 168, 67, 0.45); background: var(--gold-soft); }
+
+.grade-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.grade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-spring), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.grade-btn:active { transform: scale(0.95); }
+.grade-btn strong { font-size: 18px; line-height: 1.1; font-weight: 900; }
+.grade-btn span { font-size: 11.5px; font-weight: 700; opacity: 0.9; }
+.grade-btn.g-u { border-color: rgba(220,38,38,0.45); background: var(--danger-bg); color: var(--danger); }
+.grade-btn.g-p { border-color: rgba(16,185,129,0.45); background: var(--success-bg); color: var(--success); }
+.grade-btn.g-m { border-color: rgba(59,130,246,0.45); background: var(--info-bg); color: var(--info); }
+.grade-btn.g-d { border-color: rgba(212,168,67,0.55); background: var(--gold-soft); color: #9a6b08; }
+[data-theme="dark"] .grade-btn.g-d { color: #f6cf65; }
+.grade-btn.is-current { box-shadow: 0 0 0 2.5px currentColor; transform: translateY(-1px); }
+.grade-btn:disabled { opacity: 0.55; cursor: wait; }
+.task-files-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+}
+.task-files-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}

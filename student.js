@@ -141,6 +141,24 @@
 
           ${t.description ? `<p class="task-desc">${esc(t.description)}</p>` : ''}
 
+          ${(t.task_files && t.task_files.length) ? `
+            <div class="task-files-box">
+              <div class="task-files-label">مرفقات المهمة من المعلم (${t.task_files.length})</div>
+              <div class="files-list">
+                ${t.task_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <span class="file-size">${esc(humanSize(f.file_size))}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
           <div class="task-meta">
             <span class="pill pill-gold">آخر موعد: ${esc(fmt(t.deadline))}</span>
             ${latest ? `<span class="pill pill-${stClass(latest.status)}">${esc(stLabel(latest.status))}</span>` : '<span class="pill pill-closed">لم يُسلّم بعد</span>'}
@@ -172,7 +190,7 @@
     if (!listEl) return;
     const rows = state.submissions.filter(s => {
       if (state.subFilter === 'all') return true;
-      return (s.status || 'pending') === state.subFilter;
+      return stClass(s.status) === state.subFilter;
     });
 
     if (!rows.length) {

@@ -36,7 +36,7 @@
     signupForm.hidden = !isSignup;
     headingEl.textContent = isSignup ? 'إنشاء حساب جديد' : 'أهلاً بك في سِرب';
     subEl.textContent = isSignup
-      ? 'اختر دورك وأدخل بياناتك للبدء فوراً'
+      ? 'أنشئ حسابك كطالب وأدخل كود الشعبة للبدء فوراً'
       : 'سجّل دخولك بإيميلك وكلمة المرور للوصول إلى شعبتك';
   }
 
@@ -120,13 +120,13 @@
     const fullName = document.getElementById('signupName').value.trim();
     const email = document.getElementById('signupEmail').value.trim();
     const password = document.getElementById('signupPassword').value;
-    const classCode = selectedRole === 'student' ? classCodeInput.value.trim().toUpperCase() : '';
+    const classCode = classCodeInput.value.trim().toUpperCase();
 
     if (fullName.length < 2) {
       showAlert('يرجى كتابة الاسم الكامل.');
       return;
     }
-    if (selectedRole === 'student' && !classCode) {
+    if (!classCode) {
       showAlert('يرجى إدخال كود الشعبة للانضمام.');
       return;
     }
@@ -142,15 +142,20 @@
     const submitBtn = document.getElementById('signupSubmit');
     setBtnLoading(submitBtn, true, 'إنشاء الحساب والمتابعة', 'جارٍ إنشاء الحساب...');
     try {
-      const res = await api.signUp({ email, password, fullName, role: selectedRole, classCode });
-      if (res?.session) {
-        AppUI.toast('تم إنشاء حسابك بنجاح!', 'success');
+      const res = await api.signUp({ email, password, fullName, role: 'student', classCode });
+      let hasSession = !!res?.session;
+      if (!hasSession) {
+        try {
+          await api.signIn({ email, password });
+          hasSession = true;
+        } catch {}
+      }
+      if (hasSession) {
+        AppUI.toast('تم إنشاء حسابك بنجاح! أهلاً بك', 'success');
         const redirected = await redirectByProfile();
-        if (!redirected) {
-          location.href = selectedRole === 'teacher' ? './admin.html' : './student.html';
-        }
+        if (!redirected) location.href = './student.html';
       } else {
-        showAlert('تم إنشاء الحساب! افحص بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.', 'success');
+        showAlert('تم إنشاء الحساب بنجاح — إذا ظهر طلب تأكيد إيميل عطّل Confirm Email من إعدادات Supabase.', 'success');
         setBtnLoading(submitBtn, false, 'إنشاء الحساب والمتابعة', '');
       }
     } catch (err) {

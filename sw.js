@@ -1,5 +1,5 @@
 // sw.js — Service Worker لتثبيت منصة سِرب كتطبيق هاتف (PWA)
-const CACHE_NAME = 'sirb-school-v1.0.0';
+const CACHE_NAME = 'sirb-school-v1.0.2';
 const STATIC_ASSETS = [
   './styles.css',
   './app-ui.js',

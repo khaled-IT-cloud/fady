@@ -4,8 +4,8 @@
 // ═══════════════════════════════════════════════════════════
 
 // ⚠️ استبدل القيمتين بمعلومات مشروعك من Settings → API (مربوط جاهز بمشروعك الحالي)
-const SUPABASE_URL = 'https://roikpeuqdlirpexagjw.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_MB9oG4sohgXBHX6pg3ae9w_X5KVWIBd';
+const SUPABASE_URL = 'https://roikpeuqdilrpexagigw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_nLmHwNG9k0W3Ga1hXItBng_Y3i6n0_y';
 
 // تحميل مكتبة Supabase من CDN
 window.sbReady = new Promise((res, rej) => {
@@ -95,8 +95,26 @@ const left = t => {
   if (h > 0) return 'باقي ' + h + ' ساعة' + (mins ? ' و' + mins + ' د' : '');
   return 'باقي ' + mins + ' دقيقة';
 };
-const stLabel = st => ({ pending: 'بانتظار المراجعة', accepted: 'مقبول ✓', rejected: 'مرفوض ✗', reviewed: 'تمت المراجعة' }[st || 'pending'] || 'بانتظار المراجعة');
-const stClass = st => ({ pending: 'pending', accepted: 'accepted', rejected: 'rejected', reviewed: 'reviewed' }[st || 'pending'] || 'pending');
+const stLabel = st => ({
+  pending: 'بانتظار التقييم',
+  u: 'U · رسوب',
+  p: 'P · نجاح',
+  m: 'M · تفوق',
+  d: 'D · امتياز',
+  accepted: 'P · نجاح',
+  rejected: 'U · رسوب',
+  reviewed: 'تمت المراجعة'
+}[String(st || 'pending').toLowerCase()] || 'بانتظار التقييم');
+const stClass = st => ({
+  pending: 'pending',
+  u: 'u',
+  p: 'p',
+  m: 'm',
+  d: 'd',
+  accepted: 'p',
+  rejected: 'u',
+  reviewed: 'reviewed'
+}[String(st || 'pending').toLowerCase()] || 'pending');
 const col = n => 'hsl(' + ([...String(n || 'م')].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360) + ' 42% 36%)';
 
 function generateClassCode() {
@@ -251,9 +269,13 @@ const api = {
   // ─── Tasks ───
   async getTasks() {
     const sb = await getSB();
-    const { data, error } = await sb.from('tasks').select('*').is('deleted_at', null).order('created_at', { ascending: false });
-    if (error) throw error;
-    return data || [];
+    let res = await sb.from('tasks').select('*, task_files(*)').is('deleted_at', null).order('created_at', { ascending: false });
+    if (res.error) {
+      res = await sb.from('tasks').select('*').is('deleted_at', null).order('created_at', { ascending: false });
+      if (res.error) throw res.error;
+      return (res.data || []).map(x => ({ ...x, task_files: [] }));
+    }
+    return res.data || [];
   },
   async saveTask(t) {
     const sb = await getSB();
@@ -262,15 +284,41 @@ const api = {
       title: t.title, description: t.desc || '', deadline: t.deadline,
       class_id: t.classId || null, closed: !!t.closed
     };
+    let saved;
     if (t.id) {
       const { data, error } = await sb.from('tasks').update(row).eq('id', t.id).select().single();
       if (error) throw error;
-      return data;
+      saved = data;
     } else {
       const { data, error } = await sb.from('tasks').insert({ ...row, teacher_id: user.id }).select().single();
       if (error) throw error;
-      return data;
+      saved = data;
     }
+    if (Array.isArray(t.files) && t.files.length) {
+      for (const f of t.files) {
+        const safeName = f.name.replace(/[^\w.\-]/g, '_');
+        const path = `tasks/${saved.id}/${Date.now()}_${safeName}`;
+        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type, upsert: false });
+        if (upErr) throw upErr;
+        const { error: tfErr } = await sb.from('task_files').insert({
+          task_id: saved.id,
+          file_path: path,
+          file_name: f.name,
+          file_size: f.size,
+          file_type: f.type || 'application/octet-stream'
+        });
+        if (tfErr) throw tfErr;
+      }
+    }
+    return saved;
+  },
+  async deleteTaskFile(fileId, filePath) {
+    const sb = await getSB();
+    if (filePath) {
+      try { await sb.storage.from('submissions').remove([filePath]); } catch {}
+    }
+    const { error } = await sb.from('task_files').delete().eq('id', fileId);
+    if (error) throw error;
   },
   async deleteTask(id) {
     const sb = await getSB();
