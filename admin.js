@@ -273,6 +273,23 @@
             <div>${esc(s.teacher_note)}</div>
           </div>
         ` : ''}
+        ${(s.submission_feedback_files && s.submission_feedback_files.length) ? `
+          <div class="task-files-box">
+            <div class="task-files-label">ملفات مرسلة للطالب مع التقييم (${s.submission_feedback_files.length})</div>
+            <div class="files-list">
+              ${s.submission_feedback_files.map(f => {
+                const ic = fileIcon(f.file_type, f.file_name);
+                return `
+                  <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                    <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                    <span class="file-name">${esc(f.file_name)}</span>
+                    <span class="file-size">${esc(humanSize(f.file_size))}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         <div class="task-foot">
           <span style="font-size:12px;color:var(--ink-muted);">${esc(fmt(s.submitted_at))}</span>
@@ -627,9 +644,34 @@
               </div>
             </div>
           ` : ''}
-          <div class="field" style="margin-bottom:0;">
+          <div class="field">
             <label for="fTeacherNote">ملاحظة المعلم للطالب (اختياري)</label>
             <textarea id="fTeacherNote" class="textarea" placeholder="مثال: عمل رائع ومرتّب! أو يرجى تعديل السؤال الثاني وإعادة الرفع...">${esc(s.teacher_note || '')}</textarea>
+          </div>
+          ${(s.submission_feedback_files && s.submission_feedback_files.length) ? `
+            <div class="field">
+              <label>ملفات التقييم المرسلة سابقاً للطالب</label>
+              <div class="files-list" id="existingFbFilesList">
+                ${s.submission_feedback_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <div class="file-chip" style="display:inline-flex;align-items:center;gap:6px;" data-existing-fb="${esc(f.id)}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <button type="button" class="icon-btn" style="width:24px;height:24px;" data-remove-fb="${esc(f.id)}" data-remove-fb-path="${esc(f.file_path)}" aria-label="حذف الملف">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <div class="field" style="margin-bottom:0;">
+            <label for="fReviewFiles">إرفاق ملفات للطالب مع التقييم (اختياري — PDF، صور، Word، ZIP)</label>
+            <input id="fReviewFiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.zip,.txt" style="display:none;">
+            <button type="button" class="btn btn-surface btn-sm" id="pickReviewFilesBtn" style="width:100%;justify-content:center;border-style:dashed;">
+              + اختر ملفات لإرسالها للطالب مع التقييم (حتى 10MB لكل ملف)
+            </button>
+            <div class="files-list" id="pickedReviewFilesList" style="margin-top:8px;"></div>
           </div>
         </div>
       `,
@@ -643,12 +685,64 @@
       `
     });
 
+    let pickedFbFiles = [];
+    const fbInput = sheet.querySelector('#fReviewFiles');
+    const fbPickedList = sheet.querySelector('#pickedReviewFilesList');
+
+    function renderPickedFbFiles() {
+      if (!fbPickedList) return;
+      fbPickedList.innerHTML = pickedFbFiles.map((f, idx) => {
+        const ic = fileIcon(f.type, f.name);
+        return `
+          <div class="file-chip" style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+            <span class="file-name">${esc(f.name)}</span>
+            <span class="file-size">${esc(humanSize(f.size))}</span>
+            <button type="button" class="icon-btn" style="width:24px;height:24px;" data-rm-picked-fb="${idx}" aria-label="إزالة">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    sheet.querySelector('#pickReviewFilesBtn')?.addEventListener('click', () => fbInput?.click());
+    fbInput?.addEventListener('change', () => {
+      for (const f of Array.from(fbInput.files || [])) {
+        const vErr = validateFile(f);
+        if (vErr) { AppUI.toast(vErr, 'error'); continue; }
+        pickedFbFiles.push(f);
+      }
+      fbInput.value = '';
+      renderPickedFbFiles();
+    });
+
+    sheet.addEventListener('click', async ev => {
+      const rmNew = ev.target.closest('[data-rm-picked-fb]');
+      if (rmNew) {
+        pickedFbFiles.splice(Number(rmNew.dataset.rmPickedFb), 1);
+        renderPickedFbFiles();
+        return;
+      }
+      const rmOld = ev.target.closest('[data-remove-fb]');
+      if (rmOld) {
+        rmOld.disabled = true;
+        try {
+          await api.deleteFeedbackFile(rmOld.dataset.removeFb, rmOld.dataset.removeFbPath);
+          rmOld.closest('[data-existing-fb]')?.remove();
+          AppUI.toast('تم حذف ملف التقييم', 'gold');
+          await loadAll();
+        } catch (err) {
+          AppUI.toast(api.translateAuthError(err), 'error');
+          rmOld.disabled = false;
+        }
+      }
+    });
+
     const gradeBtns = Array.from(sheet.querySelectorAll('[data-grade]'));
     const handleDecision = async status => {
       const note = sheet.querySelector('#fTeacherNote').value.trim();
       gradeBtns.forEach(b => (b.disabled = true));
       try {
-        await api.updateSubmissionStatus(s.id, status, note);
+        await api.updateSubmissionStatus(s.id, status, note, pickedFbFiles);
         AppUI.closeSheet('review-sheet');
         if (status === 'd' || status === 'm') {
           AppUI.celebrate();
@@ -922,7 +1016,7 @@
         });
         if (!ok) return;
         try {
-          const paths = (sub?.submission_files || []).map(f => f.file_path).filter(Boolean);
+          const paths = [...(sub?.submission_files || []), ...(sub?.submission_feedback_files || [])].map(f => f.file_path).filter(Boolean);
           await api.deleteSubmission(el.dataset.deleteSub, paths);
           AppUI.toast('تم حذف التسليم بنجاح', 'success');
           await loadAll();

@@ -172,6 +172,24 @@
             </div>
           ` : ''}
 
+          ${(latest?.submission_feedback_files && latest.submission_feedback_files.length) ? `
+            <div class="task-files-box">
+              <div class="task-files-label">ملفات التقييم من المعلم (${latest.submission_feedback_files.length})</div>
+              <div class="files-list">
+                ${latest.submission_feedback_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <span class="file-size">${esc(humanSize(f.file_size))}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
           <div class="task-foot">
             <span style="font-size:12px;color:var(--ink-muted);">
               ${latest ? `آخر تسليم: ${esc(fmt(latest.submitted_at))}` : 'بانتظار تسليمك'}
@@ -253,6 +271,24 @@
               <div>${esc(s.teacher_note)}</div>
             </div>
           ` : ''}
+
+          ${(s.submission_feedback_files && s.submission_feedback_files.length) ? `
+            <div class="task-files-box">
+              <div class="task-files-label">ملفات التقييم من المعلم (${s.submission_feedback_files.length})</div>
+              <div class="files-list">
+                ${s.submission_feedback_files.map(f => {
+                  const ic = fileIcon(f.file_type, f.file_name);
+                  return `
+                    <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                      <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                      <span class="file-name">${esc(f.file_name)}</span>
+                      <span class="file-size">${esc(humanSize(f.file_size))}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </article>
       `;
     }).join('');
@@ -296,6 +332,22 @@
                   </div>
                 ` : ''}
                 ${s.teacher_note ? `<div class="feedback-box ${stClass(s.status)}"><div class="feedback-label">ملاحظة المعلم</div><div>${esc(s.teacher_note)}</div></div>` : ''}
+                ${(s.submission_feedback_files && s.submission_feedback_files.length) ? `
+                  <div class="task-files-box">
+                    <div class="task-files-label">ملفات التقييم من المعلم (${s.submission_feedback_files.length})</div>
+                    <div class="files-list">
+                      ${s.submission_feedback_files.map(f => {
+                        const ic = fileIcon(f.file_type, f.file_name);
+                        return `
+                          <button type="button" class="file-chip" data-open-file="${esc(f.file_path)}" data-file-name="${esc(f.file_name)}" data-file-type="${esc(f.file_type || '')}">
+                            <span class="file-tag" style="background:${ic.color};">${ic.label}</span>
+                            <span class="file-name">${esc(f.file_name)}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}

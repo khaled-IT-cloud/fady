@@ -329,16 +329,24 @@ const api = {
   // ─── Submissions ───
   async getSubmissionsForTeacher() {
     const sb = await getSB();
-    const { data, error } = await sb.from('submissions').select('*, submission_files(*)').order('submitted_at', { ascending: false });
-    if (error) throw error;
-    return data || [];
+    let res = await sb.from('submissions').select('*, submission_files(*), submission_feedback_files(*)').order('submitted_at', { ascending: false });
+    if (res.error) {
+      res = await sb.from('submissions').select('*, submission_files(*)').order('submitted_at', { ascending: false });
+      if (res.error) throw res.error;
+      return (res.data || []).map(x => ({ ...x, submission_feedback_files: [] }));
+    }
+    return res.data || [];
   },
   async getMySubmissions() {
     const sb = await getSB();
     const user = await this.getUser();
-    const { data, error } = await sb.from('submissions').select('*, submission_files(*)').eq('student_id', user.id).order('submitted_at', { ascending: false });
-    if (error) throw error;
-    return data || [];
+    let res = await sb.from('submissions').select('*, submission_files(*), submission_feedback_files(*)').eq('student_id', user.id).order('submitted_at', { ascending: false });
+    if (res.error) {
+      res = await sb.from('submissions').select('*, submission_files(*)').eq('student_id', user.id).order('submitted_at', { ascending: false });
+      if (res.error) throw res.error;
+      return (res.data || []).map(x => ({ ...x, submission_feedback_files: [] }));
+    }
+    return res.data || [];
   },
   async submitWork({ taskId, classId, files, note }) {
     const sb = await getSB();
@@ -367,17 +375,42 @@ const api = {
     }
     return sub;
   },
-  async updateSubmissionStatus(id, status, teacherNote) {
+  async updateSubmissionStatus(id, status, teacherNote, feedbackFiles = []) {
     const sb = await getSB();
     const { data, error } = await sb.from('submissions').update({ status, teacher_note: teacherNote || null }).eq('id', id).select().single();
     if (error) throw error;
+    if (Array.isArray(feedbackFiles) && feedbackFiles.length) {
+      for (const f of feedbackFiles) {
+        const safeName = f.name.replace(/[^\w.\-]/g, '_');
+        const path = `feedback/${id}/${Date.now()}_${safeName}`;
+        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type, upsert: false });
+        if (upErr) throw upErr;
+        const { error: ffErr } = await sb.from('submission_feedback_files').insert({
+          submission_id: id,
+          file_path: path,
+          file_name: f.name,
+          file_size: f.size,
+          file_type: f.type || 'application/octet-stream'
+        });
+        if (ffErr) throw ffErr;
+      }
+    }
     return data;
+  },
+  async deleteFeedbackFile(fileId, filePath) {
+    const sb = await getSB();
+    if (filePath) {
+      try { await sb.storage.from('submissions').remove([filePath]); } catch {}
+    }
+    const { error } = await sb.from('submission_feedback_files').delete().eq('id', fileId);
+    if (error) throw error;
   },
   async deleteSubmission(id, filePaths = []) {
     const sb = await getSB();
     if (Array.isArray(filePaths) && filePaths.length) {
       try { await sb.storage.from('submissions').remove(filePaths); } catch {}
     }
+    try { await sb.from('submission_feedback_files').delete().eq('submission_id', id); } catch {}
     try { await sb.from('submission_files').delete().eq('submission_id', id); } catch {}
     const { error } = await sb.from('submissions').delete().eq('id', id);
     if (error) throw error;
