@@ -262,6 +262,7 @@
           <div style="display:flex;gap:7px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" data-review-sub="${esc(s.id)}">مراجعة / تقييم</button>
             <button type="button" class="btn btn-surface btn-sm" data-chat-student="${esc(s.student_id)}">محادثة</button>
+            <button type="button" class="btn btn-danger btn-sm" data-delete-sub="${esc(s.id)}">حذف</button>
           </div>
         </div>
       </article>
@@ -807,6 +808,24 @@
         return;
       }
       if (el.dataset.reviewSub) { openReviewSheet(el.dataset.reviewSub); return; }
+      if (el.dataset.deleteSub) {
+        const sub = state.submissions.find(x => x.id === el.dataset.deleteSub);
+        const stuName = sub ? (studentById(sub.student_id)?.full_name || 'الطالب') : 'الطالب';
+        const ok = await AppUI.confirmDialog({
+          title: 'حذف التسليم',
+          text: `هل أنت متأكد من حذف تسليم ${stuName} وملفاته نهائياً؟`,
+          confirmText: 'حذف التسليم',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          const paths = (sub?.submission_files || []).map(f => f.file_path).filter(Boolean);
+          await api.deleteSubmission(el.dataset.deleteSub, paths);
+          AppUI.toast('تم حذف التسليم بنجاح', 'success');
+          await loadAll();
+        } catch (err) { AppUI.toast(api.translateAuthError(err), 'error'); }
+        return;
+      }
       if (el.dataset.editTask) { openTaskSheet(el.dataset.editTask); return; }
       if (el.dataset.viewTaskSubs) {
         state.subTaskId = el.dataset.viewTaskSubs;

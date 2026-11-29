@@ -325,6 +325,15 @@ const api = {
     if (error) throw error;
     return data;
   },
+  async deleteSubmission(id, filePaths = []) {
+    const sb = await getSB();
+    if (Array.isArray(filePaths) && filePaths.length) {
+      try { await sb.storage.from('submissions').remove(filePaths); } catch {}
+    }
+    try { await sb.from('submission_files').delete().eq('submission_id', id); } catch {}
+    const { error } = await sb.from('submissions').delete().eq('id', id);
+    if (error) throw error;
+  },
   async getFileUrl(path) {
     const sb = await getSB();
     const { data, error } = await sb.storage.from('submissions').createSignedUrl(path, 3600);
