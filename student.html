@@ -59,6 +59,13 @@ textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px soli
 .pick-item .rm{background:none;border:0;color:var(--er);font-size:1.1rem;cursor:pointer;padding:0 6px}
 .loading{text-align:center;padding:60px;color:var(--mu)}
 .logout{background:rgba(255,255,255,.15);border:0;color:#fff;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:.8rem}
+/* Chat Styles */
+.chat-box{max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px;background:var(--bg);border-radius:12px;border:1px solid var(--bd)}
+.msg{max-width:80%;padding:8px 12px;border-radius:10px;word-break:break-word}
+.msg.me{align-self:flex-start;background:var(--pr);color:var(--on)}
+.msg.them{align-self:flex-end;background:var(--pa);color:var(--ink);border:1px solid var(--bd)}
+.msg .meta{font-size:.65rem;opacity:.7;margin-top:4px}
+.msg .file-att{font-size:.75rem;margin-top:4px;background:rgba(0,0,0,.1);padding:4px;border-radius:4px}
 </style></head><body>
 <div id="root"><div class="loading">⏳ جاري التحميل...</div></div>
 <div class="ov" id="ov"></div><section class="sh" id="sh"></section><div class="ts" id="ts"></div>
@@ -135,6 +142,63 @@ async function openTask(id){
   };
 }
 
+// --- Chat Functions ---
+async function openChat(){
+  // جلب teacher_id من الشعبة
+  const sb=await getSB();
+  const {data:clsData,error}=await sb.from('classes').select('teacher_id').eq('id', myClass.id).single();
+  if(error || !clsData) return toast('خطأ في جلب بيانات المعلم');
+  const teacherId = clsData.teacher_id;
+  
+  const msgs = await api.getMessages(teacherId);
+  
+  $('#sh').innerHTML = `
+    <div class="grip"></div>
+    <h2>محادثة مع المعلم</h2>
+    <div id="chatBox" class="chat-box">
+      ${msgs.map(m=>{
+        const isMe = m.sender_id !== teacherId;
+        return `<div class="msg ${isMe?'me':'them'}">
+          ${m.content?`<div>${esc(m.content)}</div>`:''}
+          ${m.message_files?.map(f=>`<div class="file-att">📎 ${esc(f.file_name)}</div>`).join('')||''}
+          <div class="meta">${fmt(m.created_at)}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <input id="chatInput" placeholder="اكتب رسالة..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--ink)">
+      <label style="cursor:pointer;background:var(--go);padding:10px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;">
+        📎 <input type="file" id="chatFile" style="display:none;">
+      </label>
+      <button id="sendChat" class="btn" style="width:auto;padding:0 20px;margin:0;">إرسال</button>
+    </div>
+    <div id="chatFileName" style="font-size:.8rem;color:var(--mu);margin-top:4px;"></div>
+  `;
+  $('#sh').classList.add('on');
+  $('#ov').classList.add('on');
+
+  setTimeout(()=>{const cb=$('#chatBox');if(cb)cb.scrollTop=cb.scrollHeight;},100);
+
+  $('#sendChat').onclick = async ()=>{
+    const content = $('#chatInput').value.trim();
+    const file = $('#chatFile').files[0];
+    if(!content && !file) return;
+    $('#sendChat').disabled = true;
+    try {
+      await api.sendMessage({receiverId: teacherId, content, files: file?[file]:[]});
+      openChat(); // إعادة تحميل المحادثة
+    } catch(e) {
+      toast('خطأ: '+e.message);
+      $('#sendChat').disabled = false;
+    }
+  };
+  
+  $('#chatFile').onchange = e=>{
+    const f = e.target.files[0];
+    $('#chatFileName').textContent = f ? '📎 ' + f.name : '';
+  };
+}
+
 async function render(){
   if(!me)return;
   const cls=myClass;
@@ -177,7 +241,10 @@ async function render(){
 
   $('#root').innerHTML=`<div class="top">
     <div><small>📚 ${esc(cls.name)}</small><h1>${esc(me.full_name)}</h1></div>
-    <button class="logout" id="logout">خروج</button>
+    <div style="display:flex;gap:6px;">
+      <button class="logout" id="chatBtn" style="background:var(--go);color:var(--ink);">💬</button>
+      <button class="logout" id="logout">خروج</button>
+    </div>
   </div>
   <main>
     <div class="hero"><span class="n">${cnt}</span> من ${tasks.length} مسلَّمة${rejectedCount?` · <b style="color:var(--er)">${rejectedCount} مرفوض</b>`:''}<div class="bar"><i style="width:${pc}%"></i></div></div>
@@ -193,6 +260,7 @@ async function render(){
     catch(e){toast('خطأ في التحميل')}
   });
   $('#logout').onclick=async()=>{await api.signOut();location.href='auth.html'};
+  $('#chatBtn').onclick = () => openChat();
 }
 
 async function refresh(){
