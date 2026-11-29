@@ -1,12 +1,12 @@
 // ═══════════════════════════════════════════════════════════
-// supabase.js — تهيئة العميل + دوال مساعدة
+// supabase.js — تهيئة العميل + دوال مساعدة + محادثات
 // ═══════════════════════════════════════════════════════════
 
-// ⚠️ ضع الرابط هنا (يبدأ بـ https وينتهي بـ .co فقط، بدون أي إضافات)
-const SUPABASE_URL = 'https://roikpeuqdilrpexagigw.supabase.co';
-// ⚠️ ضع المفتاح هنا (يبدأ بـ sb_publishable_)
-const SUPABASE_ANON_KEY = 'sb_publishable_nLmHwNG9k0W3Ga1hXItBng_Y3i6n0_y';
+// ⚠️ استبدل القيمتين بمعلومات مشروعك من Settings → API
+const SUPABASE_URL = 'https://roikpeuqdlirpexagjw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_MB9oG4sohgXBHX6pg3ae9w_X5KVWIBd';
 
+// تحميل مكتبة Supabase من CDN
 (function loadSupabase(){
   if(window.supabase)return;
   const s=document.createElement('script');
@@ -27,6 +27,7 @@ async function getSB(){
   return window.__sbClient;
 }
 
+// ─── أدوات مساعدة ───
 const MAX_SIZE = 10*1024*1024;
 const ALLOWED = ['application/pdf','image/png','image/jpeg','image/jpg','image/webp',
   'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -57,7 +58,11 @@ const stLabel=st=>({pending:'بانتظار المراجعة',accepted:'مقبو
 const stClass=st=>({pending:'pending',accepted:'accepted',rejected:'rejected',reviewed:'reviewed'}[st||'pending']);
 const col=n=>'hsl('+([...n].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360)+' 42% 36%)';
 
+// ═══════════════════════════════════════════════════════════
+// API — يغلف كل استعلامات Supabase
+// ═══════════════════════════════════════════════════════════
 const api = {
+  // ─── Auth ───
   async signUp({email,password,fullName,role,classCode}){
     const sb = await getSB();
     const meta = {full_name:fullName, role};
@@ -86,7 +91,7 @@ const api = {
     const user = await this.getUser();
     if(!user) return null;
     const {data,error} = await sb.from('profiles').select('*').eq('id',user.id).single();
-    if(error) return null; // في حال كان الحساب جديد ولم يتم إنشاء البروفايل بعد
+    if(error) return null;
     return data;
   },
   async requireAuth(expectedRole){
@@ -98,6 +103,8 @@ const api = {
     }
     return profile;
   },
+
+  // ─── Classes (المعلم) ───
   async getClasses(){
     const sb = await getSB();
     const {data,error} = await sb.from('classes').select('*').order('created_at',{ascending:false});
@@ -131,6 +138,8 @@ const api = {
     if(error) throw error;
     return data && data.length>0;
   },
+
+  // ─── Tasks ───
   async getTasks(){
     const sb = await getSB();
     const {data,error} = await sb.from('tasks').select('*').is('deleted_at',null).order('created_at',{ascending:false});
@@ -159,6 +168,8 @@ const api = {
     const {error} = await sb.from('tasks').update({deleted_at:new Date().toISOString()}).eq('id',id);
     if(error) throw error;
   },
+
+  // ─── Submissions ───
   async getSubmissionsForTeacher(){
     const sb = await getSB();
     const {data,error} = await sb.from('submissions').select('*, submission_files(*)').order('submitted_at',{ascending:false});
@@ -216,5 +227,50 @@ const api = {
     const {data,error} = await sb.from('profiles').select('id, full_name, class_id, role').eq('role','student');
     if(error) throw error;
     return data||[];
+  },
+
+  // ═══════════════════════════════════════════════════════════
+  // 🆕 دوال المحادثة (Chat) والمرفقات
+  // ═══════════════════════════════════════════════════════════
+  async getMessages(otherUserId){
+    const sb = await getSB();
+    const user = await this.getUser();
+    // جلب الرسائل بين المستخدم الحالي والطرف الآخر
+    const {data,error} = await sb.from('messages')
+      .select('*, message_files(*)')
+      .or(`and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`)
+      .order('created_at',{ascending:true});
+    if(error) throw error;
+    return data||[];
+  },
+  async sendMessage({receiverId,content,files}){
+    const sb = await getSB();
+    const user = await this.getUser();
+    
+    // 1. إنشاء الرسالة
+    const {data:msg,error:msgErr} = await sb.from('messages').insert({
+      sender_id: user.id,
+      receiver_id: receiverId,
+      content: content||''
+    }).select().single();
+    if(msgErr) throw msgErr;
+
+    // 2. رفع الملفات إن وجدت
+    if(files && files.length){
+      for(const f of files){
+        const path = `chat/${user.id}/${msg.id}/${Date.now()}_${f.name.replace(/[^\w.\-]/g,'_')}`;
+        const {error:upErr} = await sb.storage.from('submissions').upload(path,f,{contentType:f.type});
+        if(upErr) throw upErr;
+        
+        await sb.from('message_files').insert({
+          message_id: msg.id,
+          file_path: path,
+          file_name: f.name,
+          file_size: f.size,
+          file_type: f.type||'application/octet-stream'
+        });
+      }
+    }
+    return msg;
   }
 };
