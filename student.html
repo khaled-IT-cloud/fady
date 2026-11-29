@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>بوابة الطالب — سِرب المدرسية</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- الشريط الجانبي للكمبيوتر والتابلت -->
+    <aside class="app-sidebar" aria-label="التنقل الرئيسي">
+      <a href="./index.html" class="brand-mark">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="38" height="38">
+        <span class="brand-text">
+          <span class="brand-title">سِرب للطالب</span>
+          <span class="brand-sub">Powered by SIRB</span>
+        </span>
+      </a>
+
+      <nav class="sidebar-nav" role="tablist">
+        <button type="button" class="sidebar-item active" data-tab="tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>مهامي</span>
+          <span class="sidebar-badge" id="sideOpenBadge" data-count="0"></span>
+        </button>
+        <button type="button" class="sidebar-item" data-tab="submissions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+          <span>تسليماتي</span>
+        </button>
+        <button type="button" class="sidebar-item" data-tab="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>المحادثة مع المعلم</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-user">
+        <div id="sideStuAvatar" class="avatar avatar-sm" style="background:var(--brand);">ط</div>
+        <div style="min-width:0;flex:1;">
+          <div id="sideStuName" style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">الطالب</div>
+          <div id="sideStuClass" style="font-size:11.5px;color:var(--ink-muted);">حساب طالب</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-content-wrap">
+      <!-- الشريط العلوي الزجاجي -->
+      <header class="app-header">
+        <div class="brand-mark mobile-only-brand">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="36" height="36">
+          <span class="brand-text">
+            <span class="brand-title">سِرب للطالب</span>
+            <span class="brand-sub" id="mobileClassSub">Powered by SIRB · سِرب</span>
+          </span>
+        </div>
+
+        <div class="desktop-title" style="font-weight:800;font-size:17px;color:var(--ink);" id="desktopSectionTitle">مهامي</div>
+
+        <div class="header-actions">
+          <button type="button" id="refreshBtn" class="icon-btn" aria-label="تحديث البيانات" title="تحديث البيانات">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-install-btn aria-label="تثبيت التطبيق" title="تثبيت كتطبيق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-theme-toggle aria-label="تبديل المظهر"></button>
+          <button type="button" id="signOutBtn" class="icon-btn" aria-label="تسجيل الخروج" title="تسجيل الخروج">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <!-- 1. مهامي -->
+        <section class="tab-panel active" id="panel-tasks" aria-label="مهامي">
+          <div class="greeting-banner anim-up">
+            <div class="greeting-inner">
+              <div style="min-width:0;">
+                <div class="greeting-kicker" id="studentClassBadge">شعبتك الدراسية</div>
+                <h1 class="greeting-title" id="welcomeStudent">أهلاً بك</h1>
+                <p class="greeting-sub" id="studentProgressText">تابع مهامك وسلّم واجباتك بسهولة</p>
+              </div>
+              <div class="ring-wrap" aria-label="نسبة الإنجاز">
+                <svg viewBox="0 0 90 90">
+                  <circle class="ring-bg" cx="45" cy="45" r="37"></circle>
+                  <circle class="ring-fg" id="progressRingFg" cx="45" cy="45" r="37" stroke-dasharray="232.48" stroke-dashoffset="232.48"></circle>
+                </svg>
+                <div class="ring-label">
+                  <span class="ring-pct" id="progressPct">0%</span>
+                  <span class="ring-cap">إنجازك</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chips-row anim-up anim-delay-1" id="studentTaskFilters">
+            <button type="button" class="chip active" data-stu-filter="all">الكل</button>
+            <button type="button" class="chip" data-stu-filter="open">مفتوحة</button>
+            <button type="button" class="chip" data-stu-filter="soon">قريباً تنتهي</button>
+            <button type="button" class="chip" data-stu-filter="done">مكتملة / مسلّمة</button>
+          </div>
+
+          <div id="studentTasksList" class="cards-grid">
+            <div class="skeleton sk-card"></div>
+            <div class="skeleton sk-card"></div>
+          </div>
+        </section>
+
+        <!-- 2. تسليماتي -->
+        <section class="tab-panel" id="panel-submissions" aria-label="تسليماتي">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">سجل تسليماتي</h2>
+              <p class="section-sub">كل الواجبات التي سلّمتها مع ملاحظات المعلم والنسخ المحفوظة</p>
+            </div>
+          </div>
+
+          <div class="chips-row" id="stuSubFilters">
+            <button type="button" class="chip active" data-stu-sub="all">الكل</button>
+            <button type="button" class="chip" data-stu-sub="pending">بانتظار المراجعة</button>
+            <button type="button" class="chip" data-stu-sub="accepted">مقبول ✓</button>
+            <button type="button" class="chip" data-stu-sub="rejected">مرفوض ✗</button>
+          </div>
+
+          <div id="studentSubsList" class="stack"></div>
+        </section>
+
+        <!-- 3. المحادثة مع المعلم -->
+        <section class="tab-panel" id="panel-chat" aria-label="المحادثة مع المعلم">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">المحادثة مع المعلم</h2>
+              <p class="section-sub">محادثة خاصة بينك وبين معلمك لإرسال الأسئلة والملفات</p>
+            </div>
+          </div>
+
+          <div class="chat-box" style="max-width:780px;margin:0 auto;">
+            <div class="chat-header">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <div id="teacherAvatar" class="avatar avatar-sm" style="background:var(--brand);">م</div>
+                <div style="min-width:0;">
+                  <div id="teacherChatName" style="font-size:14.5px;font-weight:800;">معلم الشعبة</div>
+                  <div id="teacherChatSub" style="font-size:12px;color:var(--ink-muted);">محادثة خاصة وآمنة</div>
+                </div>
+              </div>
+              <span class="pill pill-brand" id="stuChatLivePill">متصل</span>
+            </div>
+
+            <div class="chat-messages" id="studentChatMessages">
+              <div class="empty-state" style="margin:auto;max-width:300px;">
+                <h3 class="empty-title">جارٍ تحميل المحادثة...</h3>
+                <p class="empty-desc">لحظات وستظهر رسائلك مع المعلم.</p>
+              </div>
+            </div>
+
+            <form class="chat-composer" id="studentChatForm">
+              <div id="stuChatFilesPreview" class="files-list"></div>
+              <div class="composer-row">
+                <label class="icon-btn" title="إرفاق ملف أو صورة" style="cursor:pointer;">
+                  <input type="file" id="stuChatFileInput" multiple hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </label>
+                <textarea id="stuChatInput" class="composer-input" rows="1" placeholder="اكتب سؤالك أو رسالتك للمعلم..."></textarea>
+                <button type="submit" id="stuChatSend" class="btn btn-primary" style="min-height:44px;padding:0 16px;">إرسال</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <footer class="powered-footer">
+          <span class="powered-badge">
+            <span class="powered-dot"></span>
+            <span>Powered by <strong>SIRB · سِرب</strong></span>
+          </span>
+        </footer>
+      </main>
+    </div>
+
+    <!-- شريط التنقل السفلي العائم للموبايل -->
+    <nav class="bottom-dock" aria-label="التنقل السريع">
+      <button type="button" class="dock-item active" data-tab="tasks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>مهامي</span>
+        <span class="dock-badge" id="dockOpenBadge" data-count="0"></span>
+      </button>
+      <button type="button" class="dock-item" data-tab="submissions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>تسليماتي</span>
+      </button>
+      <button type="button" class="dock-item" data-tab="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>المحادثة</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="./supabase.js"></script>
+  <script src="./app-ui.js"></script>
+  <script src="./student.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>تسجيل الدخول — سِرب المدرسية</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="auth-page">
+  <header class="landing-nav">
+    <a href="./index.html" class="btn btn-surface btn-sm" aria-label="العودة للرئيسية">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <span>الرئيسية</span>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" data-install-btn aria-label="تثبيت التطبيق" title="تثبيت التطبيق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="تبديل المظهر"></button>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <section class="auth-card anim-up" aria-label="بوابة الدخول">
+      <div class="auth-head">
+        <img src="./icons/icon.svg" alt="شعار سِرب" class="auth-crest" width="60" height="60">
+        <h1 id="authHeading">أهلاً بك في سِرب</h1>
+        <p id="authSub">سجّل دخولك بإيميلك وكلمة المرور للوصول إلى شعبتك</p>
+      </div>
+
+      <div class="segmented" id="authTabs" data-index="0" role="tablist" aria-label="اختر نوع الدخول">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-mode="login">تسجيل الدخول</button>
+        <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="signup">إنشاء حساب</button>
+      </div>
+
+      <div id="authAlert" class="alert" role="alert"></div>
+
+      <!-- نموذج تسجيل الدخول -->
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input id="loginEmail" class="input" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="student@school.edu" required>
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">كلمة المرور</label>
+          <div class="input-wrap">
+            <input id="loginPassword" class="input input-has-action" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••" required>
+            <button type="button" class="input-action" data-toggle-pass="loginPassword" aria-label="إظهار كلمة المرور"></button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmit" class="btn btn-primary btn-lg btn-block" style="margin-top:6px;">
+          <span>دخول إلى المنصة</span>
+        </button>
+      </form>
+
+      <!-- نموذج إنشاء حساب جديد -->
+      <form id="signupForm" novalidate hidden>
+        <div class="field">
+          <label>نوع الحساب</label>
+          <div class="role-grid" role="radiogroup" aria-label="نوع الحساب">
+            <button type="button" class="role-card active" data-role="student" aria-pressed="true">
+              <strong>طالب</strong>
+              <span>الانضمام بكود الشعبة</span>
+            </button>
+            <button type="button" class="role-card" data-role="teacher" aria-pressed="false">
+              <strong>معلم</strong>
+              <span>إدارة الشعب والمهام</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="signupName">الاسم الكامل</label>
+          <input id="signupName" class="input" type="text" autocomplete="name" placeholder="مثال: أحمد محمد العمري" required>
+        </div>
+
+        <div class="field" id="classCodeWrap">
+          <label for="signupCode">كود الشعبة</label>
+          <input id="signupCode" class="input" type="text" dir="ltr" maxlength="12" placeholder="مثال: D6GWEN" style="text-transform:uppercase;letter-spacing:2px;font-weight:800;">
+          <span class="field-hint">احصل على الكود المكوّن من 6 أحرف من معلم الشعبة.</span>
+        </div>
+
+        <div class="field">
+          <label for="signupEmail">البريد الإلكتروني</label>
+          <input id="signupEmail" class="input" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="signupPassword">كلمة المرور</label>
+          <div class="input-wrap">
+            <input id="signupPassword" class="input input-has-action" type="password" autocomplete="new-password" dir="ltr" placeholder="6 أحرف على الأقل" minlength="6" required>
+            <button type="button" class="input-action" data-toggle-pass="signupPassword" aria-label="إظهار كلمة المرور"></button>
+          </div>
+        </div>
+
+        <button type="submit" id="signupSubmit" class="btn btn-primary btn-lg btn-block" style="margin-top:6px;">
+          <span>إنشاء الحساب والمتابعة</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="powered-footer">
+    <span class="powered-badge">
+      <span class="powered-dot"></span>
+      <span>Powered by <strong>SIRB · سِرب</strong></span>
+    </span>
+  </footer>
+
+  <script src="./supabase.js"></script>
+  <script src="./app-ui.js"></script>
+  <script src="./auth.js"></script>
+</body>
+</html>

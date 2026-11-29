@@ -1,0 +1,33 @@
+{
+  "name": "سِرب المدرسية — بوابة الواجبات والمتابعة",
+  "short_name": "سِرب",
+  "description": "منصة مدرسية بتجربة تطبيق هاتف للمعلم والطالب — تسليم الواجبات، المراجعة الفورية، والمحادثة المباشرة. Powered by SIRB.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#081110",
+  "theme_color": "#0f5e54",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

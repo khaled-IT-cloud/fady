@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="منصة سِرب المدرسية — بوابة الواجبات، متابعة الشعب، والمحادثة الفورية بين المعلم والطالب بتجربة تطبيق هاتف سريعة وآمنة.">
+  <meta property="og:title" content="سِرب المدرسية — بوابة الواجبات والمتابعة الذكية">
+  <meta property="og:description" content="تجربة تطبيق هاتف للمعلم والطالب: تسليم الواجبات، المراجعة الفورية، والمحادثة المباشرة. Powered by SIRB.">
+  <meta property="og:image" content="./og.png">
+  <title>سِرب المدرسية — بوابة الواجبات والمتابعة</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="landing-page">
+  <header class="landing-nav">
+    <a href="./index.html" class="brand-mark" aria-label="سِرب المدرسية">
+      <img src="./icons/icon.svg" alt="" class="brand-icon" width="38" height="38">
+      <span class="brand-text">
+        <span class="brand-title">سِرب المدرسية</span>
+        <span class="brand-sub">Powered by SIRB · سِرب</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" data-install-btn aria-label="تثبيت التطبيق" title="تثبيت التطبيق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </button>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="تبديل المظهر"></button>
+      <a href="./auth.html" class="btn btn-primary btn-sm">دخول</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="landing-hero">
+      <div class="anim-up">
+        <div id="sessionBanner" class="session-banner" role="region" aria-label="جلسة نشطة">
+          <div>
+            <strong id="sessionName" style="display:block;font-size:14px;">مرحباً بعودتك</strong>
+            <span id="sessionRole" style="font-size:12px;color:var(--ink-muted);">حسابك مسجّل دخول مسبقاً</span>
+          </div>
+          <a id="sessionLink" href="./auth.html" class="btn btn-primary btn-sm">العودة إلى لوحتك</a>
+        </div>
+
+        <div class="hero-badge">
+          <span class="powered-dot"></span>
+          تطبيق مدرسي متكامل · محمي بـ RLS
+        </div>
+
+        <h1 class="hero-title">
+          واجبات صفّك ومحادثاتك <span>بتجربة تطبيق هاتف</span>
+        </h1>
+
+        <p class="hero-desc">
+          منصة واحدة سريعة ومرتّبة تجمع المعلم والطالب: انشر المهام بعدّاد تنازلي، استلم الملفات وراجعها بنقرة، وتواصل مباشرة — بتصميم عصري يشتغل بسلاسة على الهاتف واللابتوب.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="./auth.html" class="btn btn-primary btn-lg">
+            <span>دخول المنصة</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          </a>
+          <button type="button" class="btn btn-surface btn-lg" data-install-btn>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            <span>تثبيت كتطبيق</span>
+          </button>
+        </div>
+
+        <div class="hero-trust">
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            خصوصية تامة لكل شعبة وطالب
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            يحفظ النسخ القديمة والجديدة تلقائياً
+          </span>
+        </div>
+      </div>
+
+      <div class="hero-stage anim-up anim-delay-1" aria-hidden="true">
+        <div class="float-chip c1">
+          <span class="float-dot"></span>
+          تم قبول الواجب ✓
+        </div>
+
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="phone-mini-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <img src="./icons/icon.svg" alt="" width="28" height="28" style="border-radius:8px;">
+                <div>
+                  <div style="font-size:13px;font-weight:800;">شعبة العاشر · إدارة أعمال</div>
+                  <div style="font-size:10.5px;color:#9cc2ba;">كود الشعبة: D6GWEN</div>
+                </div>
+              </div>
+              <span class="phone-mini-pill">نشط</span>
+            </div>
+
+            <div class="phone-mini-card">
+              <div class="phone-mini-row">
+                <strong style="font-size:13px;">مشروع دراسة الجدوى</strong>
+                <span style="font-size:11px;color:#fbbf24;font-weight:800;">باقي 6 ساعات</span>
+              </div>
+              <div style="font-size:11.5px;color:#b2cfc9;">رفع ملف PDF أو صور الدفتر مع ملاحظة للمعلم</div>
+              <div class="phone-mini-bar"><span></span></div>
+              <div class="phone-mini-row" style="font-size:11px;color:#9cc2ba;">
+                <span>18 / 23 طالب سلّموا</span>
+                <span style="color:#34d399;font-weight:800;">78%</span>
+              </div>
+            </div>
+
+            <div class="phone-mini-card" style="background:rgba(45,212,191,0.1);border-color:rgba(45,212,191,0.25);">
+              <div class="phone-mini-row">
+                <strong style="font-size:12.5px;color:#2dd4bf;">محادثة المعلم الفورية</strong>
+                <span style="font-size:10.5px;color:#b2cfc9;">الآن</span>
+              </div>
+              <div style="font-size:12px;color:#e6f4f1;">«يعطيك العافية، التصميم ممتاز وواضح! تم قبول تسليمك.»</div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:4px;">
+              <div style="text-align:center;padding:7px 4px;border-radius:12px;background:rgba(45,212,191,0.16);font-size:11px;font-weight:800;color:#2dd4bf;">المهام</div>
+              <div style="text-align:center;padding:7px 4px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:11px;font-weight:700;color:#9cc2ba;">تسليماتي</div>
+              <div style="text-align:center;padding:7px 4px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:11px;font-weight:700;color:#9cc2ba;">المحادثة</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="float-chip c2">
+          <span class="float-dot gold"></span>
+          حماية RLS · بياناتك بالسحابة
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section" aria-label="مميزات المنصة">
+      <div class="bento-grid">
+        <article class="bento-card anim-up anim-delay-1">
+          <div class="bento-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+          <h3>لوحة تحكم المعلم</h3>
+          <p>أنشئ الشعب مع كود انضمام فوري، انشر المهام، راجع الملفات بقبول أو رفض مع ملاحظة، وصدّر كشف Excel بضغطة.</p>
+        </article>
+
+        <article class="bento-card anim-up anim-delay-2">
+          <div class="bento-icon gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3>واجهة الطالب السريعة</h3>
+          <p>عدّاد تنازلي واضح لكل واجب، رفع عدة ملفات (PDF، صور، وورد)، وإعادة التسليم مع حفظ كل النسخ السابقة.</p>
+        </article>
+
+        <article class="bento-card anim-up anim-delay-3">
+          <div class="bento-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <h3>محادثة خاصة ومرفقات</h3>
+          <p>تواصل فوري وخاص بين المعلم وكل طالب على حدة مع إرسال الصور والملفات ومعاينتها مباشرة داخل التطبيق.</p>
+        </article>
+
+        <article class="bento-card anim-up anim-delay-4">
+          <div class="bento-icon gold">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>أمان وصلاحيات RLS</h3>
+          <p>توجيه تلقائي حسب الصلاحية — كل طالب يرى شعبته وتسليماته فقط، وكل بياناتك محفوظة بأمان على السحابة.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="powered-footer">
+    <span class="powered-badge">
+      <span class="powered-dot"></span>
+      <span>Powered by <strong>SIRB · سِرب</strong></span>
+    </span>
+  </footer>
+
+  <script src="./supabase.js"></script>
+  <script src="./app-ui.js"></script>
+  <script src="./index.js"></script>
+</body>
+</html>
