@@ -1,0 +1,51 @@
+/* analytics.css — أنماط لوحة مدير المركز */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.chart-card {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.chart-title {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+.chart-wrap {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+.chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+.quality-card {
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.quality-card.severity-ok { border-right: 4px solid var(--brand); }
+.quality-card.severity-warn { border-right: 4px solid #f59e0b; }
+.quality-card.severity-danger { border-right: 4px solid #ef4444; }
+
+.quality-report-row { padding: 16px; }
+.quality-report-row.severity-ok { border-right: 4px solid var(--brand); }
+.quality-report-row.severity-warn { border-right: 4px solid #f59e0b; }
+.quality-report-row.severity-danger { border-right: 4px solid #ef4444; }
+
+@media (max-width: 640px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .chart-wrap { height: 200px; }
+}
