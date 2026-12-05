@@ -162,3 +162,51 @@
 }
 =======
 >>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
+/* إصلاح حاويات لوحة الإدارة */
+.app-shell {
+    display: flex;
+    min-height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+}
+.app-content-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.app-main {
+    flex: 1;
+    padding: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}
+/* إخفاء الشريط الجانبي في الموبايل وإظهار شريط سفلي */
+@media (max-width: 768px) {
+    .app-sidebar {
+        display: none;
+    }
+    /* إضافة شريط سفلي (إذا لم يكن موجوداً في الـ HTML) */
+    .bottom-dock {
+        display: flex;
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 8px 4px;
+        z-index: 100;
+        justify-content: space-around;
+        padding-bottom: env(safe-area-inset-bottom, 8px);
+    }
+    .dock-item {
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        background: none; border: none; color: var(--ink-muted);
+        font-size: 11px; font-weight: 700; padding: 4px 8px;
+    }
+    .dock-item.active { color: var(--brand); }
+    .dock-item svg { width: 22px; height: 22px; }
+    .app-main { padding-bottom: 80px; }
+}
+/* إصلاح الشريط الأصفر الغريب (إن وجد) */
+body { overflow-x: hidden; }
