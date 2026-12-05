@@ -9,78 +9,84 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./analytics.css">
-  <style>
-    /* --- إخفاء أي عناصر غريبة أو نصوص عائمة خارج الهيكل --- */
-body > div:not(.app-shell),
-body > nav:not(.bottom-dock),
-body > span:not(.to-top) {
-    display: none !important;
-}
-
-/* --- إخفاء الشريط الأصفر بشكل قسري --- */
-.app-shell > div:first-child:not(.app-content-wrap):not(.app-sidebar) {
-    display: none !important;
-}
-
-/* تصفير هوامش الصفحة لمنع التمدد العشوائي */
-body {
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow-x: hidden !important;
-}
-  /* إصلاحات طارئة لعزل لوحة الإدارة */
-  body { overflow-x: hidden; margin: 0; padding: 0; background: var(--bg); }
   
-  /* إجبار الشريط الجانبي على لون الخلفية الصحيح في الكمبيوتر */
-  @media (min-width: 769px) {
-    .app-sidebar {
-      width: 260px !important;
-      background: var(--surface) !important; /* إزالة اللون الأصفر */
-      border-left: 1px solid var(--border) !important;
-      display: flex !important;
-    }
-  }
-
-  /* إخفاء الشريط الجانبي تماماً في الموبايل */
-  @media (max-width: 768px) {
-    .app-sidebar {
-      display: none !important;
-    }
-    
-    /* إظهار الشريط السفلي */
-    .bottom-dock {
-      display: flex !important;
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 8px 4px;
-      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-      z-index: 1000;
-      justify-content: space-around;
-      box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+  <!-- إصلاحات التصميم المضمنة لمنع الشريط الأصفر وتفعيل الشريط السفلي -->
+  <style>
+    /* إخفاء أي عنصر زائد خارج الهيكل الأساسي */
+    body > div:not(.app-shell),
+    body > nav:not(.bottom-dock),
+    body > button:not(.to-top) {
+        display: none !important;
     }
 
-    .dock-item {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      background: none; border: none; color: var(--ink-muted);
-      font-size: 11px; font-weight: 700; padding: 6px 12px;
-      border-radius: 12px; cursor: pointer;
+    /* إصلاح زر تصدير التقرير ليكون في مكانه الطبيعي */
+    #exportQualityBtn {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        margin: 0 !important;
+        background: var(--surface) !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--border) !important;
+        z-index: 1;
     }
 
-    .dock-item.active { color: var(--brand); background: var(--brand-soft); }
-    .dock-item svg { width: 22px; height: 22px; }
-    
-    .app-main { padding-bottom: 90px !important; }
-  }
+    /* تثبيت ارتفاع حاويات المخططات حتى لا تظهر فارغة */
+    .chart-wrap {
+      position: relative;
+      height: 260px !important;
+      width: 100%;
+      min-height: 260px;
+    }
+    .chart-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
 
-  @media (min-width: 769px) {
-    .bottom-dock { display: none !important; }
-  }
+    /* إصلاح الشريط الجانبي في الكمبيوتر */
+    @media (min-width: 769px) {
+      .app-sidebar {
+        background: var(--surface) !important;
+        border-left: 1px solid var(--border) !important;
+      }
+    }
 
-  /* إصلاح تداخل كروت المؤشرات */
-  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-</style>
+    /* إخفاء الشريط الجانبي في الموبايل وإظهار الشريط السفلي */
+    @media (max-width: 768px) {
+      .app-sidebar {
+        display: none !important;
+      }
+      
+      .bottom-dock {
+        display: flex !important;
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 8px 4px;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        z-index: 1000;
+        justify-content: space-around;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.05);
+      }
+
+      .dock-item {
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        background: none; border: none; color: var(--ink-muted);
+        font-size: 11px; font-weight: 700; padding: 6px 12px;
+        border-radius: 12px; cursor: pointer;
+      }
+
+      .dock-item.active { color: var(--brand); background: var(--brand-soft); }
+      .dock-item svg { width: 22px; height: 22px; }
+      .app-main { padding-bottom: 90px !important; }
+    }
+
+    @media (min-width: 769px) {
+      .bottom-dock { display: none !important; }
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -161,10 +167,8 @@ body {
             </div>
           </div>
 
-          <!-- KPI Row -->
           <div class="kpi-grid anim-up anim-delay-1" id="kpiGrid"></div>
 
-          <!-- Charts Row -->
           <div class="charts-grid">
             <article class="card chart-card anim-up anim-delay-2">
               <h3 class="chart-title">نسبة التسليم مقابل عدم التسليم</h3>
@@ -180,7 +184,6 @@ body {
             </article>
           </div>
 
-          <!-- Quality checklist -->
           <div class="section-head" style="margin-top:20px;">
             <div>
               <h2 class="section-title">مؤشرات ضبط الجودة</h2>
@@ -217,7 +220,6 @@ body {
         <section class="tab-panel" id="panel-quality">
           <div class="section-head">
             <div>
-<<<<<<< HEAD
               <h2 class="section-title">ضبط الجودة</h2>
               <p class="section-sub">اختر الواجب لتشوف تفاصيله وتسليمات طلابه — وليس أرقاماً عامة</p>
             </div>
@@ -250,13 +252,6 @@ body {
             </div>
             <div id="qualityReport" class="stack"></div>
           </div>
-=======
-              <h2 class="section-title">تقارير ضابط الجودة</h2>
-              <p class="section-sub">رصد التسليمات المتأخرة، المهام غير المراجعة، والتوصيات</p>
-            </div>
-            <button type="button" class="btn btn-gold btn-sm" id="exportQualityBtn">تصدير التقرير</button>
-          </div>
-          <div id="qualityReport" class="stack"></div>
         </section>
 
         <footer class="powered-footer">
@@ -264,7 +259,8 @@ body {
         </footer>
       </main>
     </div>
-        <!-- شريط التنقل السفلي العائم للموبايل -->
+
+    <!-- شريط التنقل السفلي العائم للموبايل -->
     <nav class="bottom-dock" aria-label="التنقل السريع">
       <button type="button" class="dock-item active" data-tab="dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -283,8 +279,6 @@ body {
         <span>الجودة</span>
       </button>
     </nav>
-
-  </div> <!-- نهاية app-shell -->
   </div>
 
   <!-- Chart.js من CDN -->
