@@ -329,26 +329,33 @@
 
   // ─── ربط الأحداث ───
   function bindEvents() {
-    document.querySelectorAll('[data-tab]').forEach(btn =>
-      btn.addEventListener('click', () => setTab(btn.dataset.tab))
-    );
+    // تفعيل أزرار التنقل (الجانبية والسفلية)
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
 
+    // زر التحديث
     document.getElementById('refreshBtn')?.addEventListener('click', () => loadAll(true));
 
+    // فلتر الفترة
     document.getElementById('periodFilter')?.addEventListener('change', e => {
       state.period = e.target.value;
       renderAll();
     });
 
+    // البحث عن طالب
     document.getElementById('studentSearch')?.addEventListener('input', e => {
       state.studentQuery = e.target.value;
       renderStudentsTable();
     });
 
+    // ضبط الجودة (اختيار واجب)
     document.getElementById('qualityTaskSelect')?.addEventListener('change', e => {
       state.qualityTaskId = e.target.value;
       renderTaskQuality();
     });
+
+    // زر عرض عام
     document.getElementById('qualityResetBtn')?.addEventListener('click', () => {
       state.qualityTaskId = '';
       const sel = document.getElementById('qualityTaskSelect');
@@ -356,41 +363,32 @@
       renderTaskQuality();
     });
 
+    // تسجيل الخروج (تم إصلاحه ليعمل دائماً)
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
-      // 1. تأكيد من المستخدم
       const ok = await AppUI.confirmDialog({ 
         title: 'تسجيل الخروج', 
         text: 'هل أنت متأكد من رغبتك في تسجيل الخروج؟', 
-        confirmText: 'تسجيل الخروج', 
+        confirmText: 'خروج', 
         danger: true 
       });
-      
       if (!ok) return;
-      
-      // 2. محاولة تسجيل الخروج عبر Supabase
+
       try {
         if (api && typeof api.signOut === 'function') {
           await api.signOut();
         }
-      } catch (err) {
-        console.warn('Supabase signOut failed, forcing local logout', err);
-      }
-      
-      // 3. تنظيف الذاكرة المحلية (حذف توكن الجلسة الخاص بـ Supabase)
-      try {
-        // Supabase يخزن الجلسة تحت مفتاح يبدأ بـ sb- وينتهي بـ auth-token
-        Object.keys(localStorage).forEach(key => {
-          if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-            localStorage.removeItem(key);
-          }
-        });
-        // حذف أي بيانات أخرى متعلقة بالمنصة
-        localStorage.removeItem('sirb_school_theme'); // اختياري: لحذف الثيم أيضاً
       } catch (e) {}
-      
-      // 4. إعادة التوجيه فوراً لصفحة الدخول
+
+      // مسح الجلسة من المتصفح كإجراء احتياطي
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+          localStorage.removeItem(key);
+        }
+      });
+
       window.location.href = './auth.html';
     });
+  }
 
   // ─── التشغيل الأولي ───
   async function init() {
