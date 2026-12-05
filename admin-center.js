@@ -363,29 +363,33 @@
       renderTaskQuality();
     });
 
-    // تسجيل الخروج (تم إصلاحه ليعمل دائماً)
+    // ═══════════════════════════════════════════════════════════
+    // تسجيل الخروج (مباشر بدون نافذة تأكيد لضمان العمل)
+    // ═══════════════════════════════════════════════════════════
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
-      const ok = await AppUI.confirmDialog({ 
-        title: 'تسجيل الخروج', 
-        text: 'هل أنت متأكد من رغبتك في تسجيل الخروج؟', 
-        confirmText: 'خروج', 
-        danger: true 
-      });
-      if (!ok) return;
-
       try {
-        if (api && typeof api.signOut === 'function') {
+        if (window.AppUI && AppUI.toast) {
+          AppUI.toast('جارٍ تسجيل الخروج...', 'info', 1500);
+        }
+        
+        // محاولة تسجيل الخروج من Supabase
+        if (window.api && typeof api.signOut === 'function') {
           await api.signOut();
         }
+      } catch (err) {
+        console.warn('SignOut API failed, forcing local clear.', err);
+      }
+
+      // مسح قسري لبيانات الجلسة من المتصفح
+      try {
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            localStorage.removeItem(key);
+          }
+        });
       } catch (e) {}
 
-      // مسح الجلسة من المتصفح كإجراء احتياطي
-      Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-          localStorage.removeItem(key);
-        }
-      });
-
+      // التوجيه لصفحة الدخول
       window.location.href = './auth.html';
     });
   }
