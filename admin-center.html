@@ -10,6 +10,24 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./analytics.css">
   <style>
+    /* --- إخفاء أي عناصر غريبة أو نصوص عائمة خارج الهيكل --- */
+body > div:not(.app-shell),
+body > nav:not(.bottom-dock),
+body > span:not(.to-top) {
+    display: none !important;
+}
+
+/* --- إخفاء الشريط الأصفر بشكل قسري --- */
+.app-shell > div:first-child:not(.app-content-wrap):not(.app-sidebar) {
+    display: none !important;
+}
+
+/* تصفير هوامش الصفحة لمنع التمدد العشوائي */
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+}
   /* إصلاحات طارئة لعزل لوحة الإدارة */
   body { overflow-x: hidden; margin: 0; padding: 0; background: var(--bg); }
   
