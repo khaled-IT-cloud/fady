@@ -64,10 +64,16 @@
     });
   }
 
+  // ─── التوجيه المركزي حسب الدور ───
+  // يدعم: student → student.html | teacher → admin.html
+  //        admin/quality_officer → admin-center.html
   async function redirectByProfile() {
     const profile = await api.getProfile();
     if (!profile) return false;
-    location.href = profile.role === 'teacher' ? './admin.html' : './student.html';
+    const target = (typeof window.homeForRole === 'function')
+      ? window.homeForRole(profile.role)
+      : (profile.role === 'teacher' ? './admin.html' : './student.html');
+    location.href = target;
     return true;
   }
 
@@ -153,7 +159,12 @@
       if (hasSession) {
         AppUI.toast('تم إنشاء حسابك بنجاح! أهلاً بك', 'success');
         const redirected = await redirectByProfile();
-        if (!redirected) location.href = './student.html';
+        if (!redirected) {
+          // احتياط أخير: التوجيه الافتراضي للطالب
+          location.href = (typeof window.homeForRole === 'function')
+            ? window.homeForRole('student')
+            : './student.html';
+        }
       } else {
         showAlert('تم إنشاء الحساب بنجاح — إذا ظهر طلب تأكيد إيميل عطّل Confirm Email من إعدادات Supabase.', 'success');
         setBtnLoading(submitBtn, false, 'إنشاء الحساب والمتابعة', '');

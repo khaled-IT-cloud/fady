@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5e54">
+  <title>لوحة مدير المركز — سِرب</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./analytics.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="التنقل الرئيسي">
+      <a href="./index.html" class="brand-mark">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="38" height="38">
+        <span class="brand-text">
+          <span class="brand-title">لوحة الإدارة</span>
+          <span class="brand-sub">Powered by SIRB</span>
+        </span>
+      </a>
+      <nav class="sidebar-nav" role="tablist">
+        <button type="button" class="sidebar-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>لوحة المؤشرات</span>
+        </button>
+        <button type="button" class="sidebar-item" data-tab="teachers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span>المعلمون</span>
+        </button>
+        <button type="button" class="sidebar-item" data-tab="students">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>الطلاب</span>
+        </button>
+        <button type="button" class="sidebar-item" data-tab="quality">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>ضبط الجودة</span>
+        </button>
+      </nav>
+      <div class="sidebar-user">
+        <div id="sideAvatar" class="avatar avatar-sm" style="background:var(--brand);">م</div>
+        <div style="min-width:0;flex:1;">
+          <div id="sideAdminName" style="font-size:13.5px;font-weight:800;">المدير</div>
+          <div id="sideAdminRole" style="font-size:11.5px;color:var(--ink-muted);">مدير المركز</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-content-wrap">
+      <header class="app-header">
+        <div class="brand-mark mobile-only-brand">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="36" height="36">
+          <span class="brand-text">
+            <span class="brand-title" id="headerTitle">لوحة مدير المركز</span>
+            <span class="brand-sub">Powered by SIRB · سِرب</span>
+          </span>
+        </div>
+        <div class="desktop-title" style="font-weight:800;font-size:17px;" id="desktopSectionTitle">لوحة المؤشرات</div>
+        <div class="header-actions">
+          <button type="button" id="refreshBtn" class="icon-btn" aria-label="تحديث">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-theme-toggle></button>
+          <button type="button" id="signOutBtn" class="icon-btn" aria-label="تسجيل الخروج">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <!-- لوحة المؤشرات -->
+        <section class="tab-panel active" id="panel-dashboard">
+          <div class="greeting-banner anim-up">
+            <div class="greeting-inner">
+              <div>
+                <div class="greeting-kicker">مؤشرات الأداء · سِرب</div>
+                <h1 class="greeting-title" id="welcomeAdmin">مرحباً مدير المركز</h1>
+                <p class="greeting-sub" id="todayDateSub">نظرة شاملة على أداء المركز والطلاب</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <select id="periodFilter" class="select" style="min-height:40px;">
+                  <option value="7">آخر 7 أيام</option>
+                  <option value="30" selected>آخر 30 يوم</option>
+                  <option value="90">آخر 90 يوم</option>
+                  <option value="all">كل الوقت</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="kpi-grid anim-up anim-delay-1" id="kpiGrid"></div>
+
+          <!-- Charts Row -->
+          <div class="charts-grid">
+            <article class="card chart-card anim-up anim-delay-2">
+              <h3 class="chart-title">نسبة التسليم مقابل عدم التسليم</h3>
+              <div class="chart-wrap"><canvas id="chartDelivery"></canvas></div>
+            </article>
+            <article class="card chart-card anim-up anim-delay-2">
+              <h3 class="chart-title">توزيع التقييمات (D / M / P / U)</h3>
+              <div class="chart-wrap"><canvas id="chartGrades"></canvas></div>
+            </article>
+            <article class="card chart-card anim-up anim-delay-3" style="grid-column:1/-1;">
+              <h3 class="chart-title">نسبة التسليم لكل شعبة</h3>
+              <div class="chart-wrap"><canvas id="chartClasses"></canvas></div>
+            </article>
+          </div>
+
+          <!-- Quality checklist -->
+          <div class="section-head" style="margin-top:20px;">
+            <div>
+              <h2 class="section-title">مؤشرات ضبط الجودة</h2>
+              <p class="section-sub">رصد سريع لجودة المتابعة والمعلمين</p>
+            </div>
+          </div>
+          <div class="cards-grid" id="qualityCards"></div>
+        </section>
+
+        <!-- المعلمون -->
+        <section class="tab-panel" id="panel-teachers">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">أداء المعلمين</h2>
+              <p class="section-sub">مقارنة نسبة مراجعة التسليمات وسرعة الاستجابة</p>
+            </div>
+          </div>
+          <div id="teachersTable" class="stack"></div>
+        </section>
+
+        <!-- الطلاب -->
+        <section class="tab-panel" id="panel-students">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">قائمة الطلاب</h2>
+              <p class="section-sub">حالة كل طالب ونسبة تسليمه ونتائجه</p>
+            </div>
+            <input type="search" id="studentSearch" class="input" placeholder="ابحث باسم الطالب..." style="max-width:260px;">
+          </div>
+          <div id="studentsTable" class="stack"></div>
+        </section>
+
+        <!-- ضبط الجودة -->
+        <section class="tab-panel" id="panel-quality">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">ضبط الجودة</h2>
+              <p class="section-sub">اختر الواجب لتشوف تفاصيله وتسليمات طلابه — وليس أرقاماً عامة</p>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" id="exportQualityBtn">تصدير التقرير</button>
+          </div>
+
+          <div class="card qp-picker">
+            <div class="qp-field">
+              <label for="qualityClassFilter">الشعبة</label>
+              <select id="qualityClassFilter" class="select" aria-label="تصفية حسب الشعبة"></select>
+            </div>
+            <div class="qp-field">
+              <label for="qualityTaskSelect">الواجب / المهمة</label>
+              <select id="qualityTaskSelect" class="select" aria-label="اختر الواجب"></select>
+            </div>
+            <div class="qp-field">
+              <label>&nbsp;</label>
+              <button type="button" class="btn btn-surface btn-sm" id="qualityResetBtn" style="min-height:42px;">عرض عام</button>
+            </div>
+          </div>
+
+          <div id="taskQualityDetail" class="stack"></div>
+
+          <div id="qualityGeneral">
+            <div class="section-head" style="margin-top:8px;">
+              <div>
+                <h2 class="section-title">المؤشرات العامة للمركز</h2>
+                <p class="section-sub">نظرة شاملة — تختفي عند اختيار واجب محدد</p>
+              </div>
+            </div>
+            <div id="qualityReport" class="stack"></div>
+          </div>
+        </section>
+
+        <footer class="powered-footer">
+          <span class="powered-badge"><span class="powered-dot"></span>Powered by <strong>SIRB · سِرب</strong></span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Chart.js من CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="./supabase.js"></script>
+  <script src="./app-ui.js"></script>
+  <script src="./admin-center.js"></script>
+</body>
+</html>

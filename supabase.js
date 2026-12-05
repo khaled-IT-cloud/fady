@@ -142,11 +142,29 @@ function translateAuthError(err) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// API — يغلف كل استعلامات Supabase (محفوظ 100% + إضافات آمنة)
+// دوال التوجيه حسب الدور (مضافة لدعم مدير المركز وضابط الجودة)
+// ═══════════════════════════════════════════════════════════
+function homeForRole(role) {
+  const r = String(role || '').toLowerCase();
+  if (r === 'teacher') return './admin.html';
+  if (r === 'student') return './student.html';
+  if (r === 'admin' || r === 'quality_officer') return './admin-center.html';
+  return './auth.html';
+}
+
+function isAdminRole(role) {
+  const r = String(role || '').toLowerCase();
+  return r === 'admin' || r === 'quality_officer';
+}
+
+// ═══════════════════════════════════════════════════════════
+// API — يغلف كل استعلامات Supabase
 // ═══════════════════════════════════════════════════════════
 const api = {
   translateAuthError,
   generateClassCode,
+  homeForRole,
+  isAdminRole,
 
   // ─── Auth ───
   async signUp({ email, password, fullName, role, classCode }) {
@@ -180,17 +198,30 @@ const api = {
     if (error) return null;
     return data;
   },
+
+  // ─── requireAuth (معدّل: يدعم admin و quality_officer) ───
   async requireAuth(expectedRole) {
     const profile = await this.getProfile();
-    if (!profile) { location.href = 'auth.html'; return null; }
-    if (expectedRole && profile.role !== expectedRole) {
-      location.href = profile.role === 'teacher' ? 'admin.html' : 'student.html';
-      return null;
+    if (!profile) { location.href = './auth.html'; return null; }
+
+    const allowed = {
+      teacher: ['teacher'],
+      student: ['student'],
+      admin: ['admin', 'quality_officer'],
+      quality_officer: ['quality_officer', 'admin']
+    };
+
+    if (expectedRole) {
+      const roles = allowed[expectedRole] || [expectedRole];
+      if (!roles.includes(profile.role)) {
+        location.href = homeForRole(profile.role);
+        return null;
+      }
     }
     return profile;
   },
 
-  // ─── Classes (المعلم + مساعدة الطالب) ───
+  // ─── Classes (المعلم + مساعدة الطالب + المدير) ───
   async getClasses() {
     const sb = await getSB();
     const { data, error } = await sb.from('classes').select('*').order('created_at', { ascending: false });
@@ -429,6 +460,64 @@ const api = {
   },
 
   // ═══════════════════════════════════════════════════════════
+  // دوال مدير المركز / ضابط الجودة (مضافة جديدة)
+  // ═══════════════════════════════════════════════════════════
+
+  // جلب جميع المعلمين (للمدير)
+  async getAllTeachers() {
+    const sb = await getSB();
+    const { data, error } = await sb.from('profiles')
+      .select('id, full_name, role, created_at')
+      .eq('role', 'teacher')
+      .order('full_name', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  },
+
+  // جلب جميع الطلاب (للمدير)
+  async getAllStudents() {
+    const sb = await getSB();
+    const { data, error } = await sb.from('profiles')
+      .select('id, full_name, role, class_id, created_at')
+      .eq('role', 'student')
+      .order('full_name', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  },
+
+  // جلب جميع الملفات الشخصية للأدوار الإدارية (مفيد لعدّ المعلمين والطلاب)
+  async getAllProfiles() {
+    const sb = await getSB();
+    const { data, error } = await sb.from('profiles')
+      .select('id, full_name, role, class_id, created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+
+  // إحصائيات سريعة للمدير (تقليل الاستعلامات المتعددة)
+  async getCenterStats() {
+    const sb = await getSB();
+    const [classes, tasks, subs, profiles] = await Promise.all([
+      sb.from('classes').select('id, name, teacher_id'),
+      sb.from('tasks').select('id, class_id, deadline, closed'),
+      sb.from('submissions').select('id, student_id, task_id, class_id, status, submitted_at'),
+      sb.from('profiles').select('id, full_name, role, class_id')
+    ]);
+    if (classes.error) throw classes.error;
+    if (tasks.error) throw tasks.error;
+    if (subs.error) throw subs.error;
+    if (profiles.error) throw profiles.error;
+
+    return {
+      classes: classes.data || [],
+      tasks: tasks.data || [],
+      submissions: subs.data || [],
+      profiles: profiles.data || []
+    };
+  },
+
+  // ═══════════════════════════════════════════════════════════
   // دوال المحادثة (Chat) والمرفقات + التحديث الحي
   // ═══════════════════════════════════════════════════════════
   async getMessages(otherUserId) {
@@ -511,3 +600,8 @@ const api = {
     };
   }
 };
+
+// ─── تصدير الدوال المساعدة عالمياً للاستخدام داخل السكربتات ───
+window.api = api;
+window.homeForRole = homeForRole;
+window.isAdminRole = isAdminRole;

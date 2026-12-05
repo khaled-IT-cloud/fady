@@ -378,6 +378,21 @@ a { color: inherit; text-decoration: none; }
 [data-theme="dark"] .powered-badge strong { color: var(--brand-bright); }
 .powered-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
 
+/* روابط المستندات القانونية في الفوتر */
+.legal-links {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 6px 4px; margin-bottom: 12px;
+}
+.legal-links a {
+  padding: 4px 10px; border-radius: 8px;
+  color: var(--ink-muted); font-size: 12px; font-weight: 700;
+  text-decoration: none; transition: color 0.18s ease, background 0.18s ease;
+}
+.legal-links a:hover, .legal-links a:focus-visible {
+  color: var(--brand); background: var(--brand-soft); outline: none;
+}
+[data-theme="dark"] .legal-links a:hover { color: var(--brand-bright); }
+
 /* ═══════════════════════════════════════════════════════════════════════
    APP SHELL (Admin & Student Mobile-First Layout + Desktop Rail)
    ═══════════════════════════════════════════════════════════════════════ */
