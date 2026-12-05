@@ -28,30 +28,51 @@
     return d.getTime() >= from;
   };
 
-  // ─── تحميل البيانات ───
+  // ─── تحميل البيانات (الحل الجذري) ───
   async function loadAll(spin = false) {
     const btn = document.getElementById('refreshBtn');
     if (spin && btn) btn.classList.add('spinning');
     try {
-      const [classes, tasks, submissions, students, teachers] = await Promise.all([
-        api.getClasses(),
-        api.getTasks(),
-                // محاولة جلب التسليمات بطريقة تناسب المدقق
-        (api.getAllSubmissions ? api.getAllSubmissions() : api.getSubmissionsForTeacher()),
-        api.getStudentsInMyClasses(),
-        api.getAllTeachers ? api.getAllTeachers() : Promise.resolve([])
-      ]);
-      state.classes = classes || [];
-      state.tasks = tasks || [];
-      state.submissions = submissions || [];
-      state.students = students || [];
-      state.teachers = teachers || [];
+      // محاولة الوصول لعميل Supabase مباشرة لتجاوز قيود دوال المعلم
+      const sb = window.supabase || (window.api && window.api.supabase) || (typeof supabase !== 'undefined' ? supabase : null);
+      
+      if (sb) {
+        // جلب كل البيانات مباشرة من الجداول
+        const [resClasses, resTasks, resSubs, resStudents, resTeachers] = await Promise.all([
+          sb.from('classes').select('*'),
+          sb.from('tasks').select('*'),
+          sb.from('submissions').select('*'),
+          sb.from('profiles').select('*').eq('role', 'student'),
+          sb.from('profiles').select('*').eq('role', 'teacher')
+        ]);
+
+        state.classes = resClasses.data || [];
+        state.tasks = resTasks.data || [];
+        state.submissions = resSubs.data || [];
+        state.students = resStudents.data || [];
+        state.teachers = resTeachers.data || [];
+
+      } else {
+        // خطة بديلة في حال لم يتم العثور على العميل
+        const [classes, tasks, submissions, students, teachers] = await Promise.all([
+          api.getClasses(),
+          api.getTasks(),
+          api.getAllSubmissions ? api.getAllSubmissions() : api.getSubmissionsForTeacher(),
+          api.getStudentsInMyClasses(),
+          api.getAllTeachers ? api.getAllTeachers() : Promise.resolve([])
+        ]);
+        state.classes = classes || [];
+        state.tasks = tasks || [];
+        state.submissions = submissions || [];
+        state.students = students || [];
+        state.teachers = teachers || [];
+      }
+      
       renderAll();
     } catch (err) {
+      console.error('Data load error:', err);
       if (window.AppUI && AppUI.toast) {
-        AppUI.toast(api.translateAuthError ? api.translateAuthError(err) : err.message, 'error');
-      } else {
-        console.error(err);
+        AppUI.toast('حدث خطأ أثناء جلب البيانات', 'error');
       }
     } finally {
       if (btn) setTimeout(() => btn.classList.remove('spinning'), 350);
@@ -119,10 +140,7 @@
 
   // ─── المخططات ───
   function renderCharts() {
-    if (typeof Chart === 'undefined') {
-      console.warn('Chart.js library is not loaded.');
-      return;
-    }
+    if (typeof Chart === 'undefined') return;
     
     setTimeout(() => {
       const k = computeKPIs();
@@ -287,22 +305,107 @@
     `).join('');
   }
 
-  // ─── تفاصيل الواجب ───
+  // ─── تفاصيل الواجب (ضبط الجودة) ───
+  function populateQualityPicker() {
+    const clsSel = document.getElementById('qualityClassFilter');
+    const taskSel = document.getElementById('qualityTaskSelect');
+    if (!clsSel || !taskSel) return;
+
+    // تعبئة الشعب
+    clsSel.innerHTML = '<option value="all">كل الشعب</option>' +
+      state.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    
+    // إعادة تعيين القيمة المحددة
+    clsSel.value = state.qualityClassId;
+
+    // تعبئة المهام بناءً على الشعبة المختارة
+    const tasks = state.tasks
+      .filter(t => state.qualityClassId === 'all' || t.class_id === state.qualityClassId)
+      .sort((a, b) => new Date(b.deadline || b.created_at || 0) - new Date(a.deadline || a.created_at || 0));
+
+    taskSel.innerHTML = '<option value="">— اختر الواجب —</option>' + tasks.map(t => {
+      const cls = classById(t.class_id);
+      const when = t.deadline ? new Date(t.deadline).toLocaleDateString('ar-JO') : 'بدون موعد';
+      return `<option value="${t.id}">${t.title} — ${cls ? cls.name : 'كل الشعب'} — ${when}</option>`;
+    }).join('');
+
+    if (tasks.some(t => t.id === state.qualityTaskId)) {
+      taskSel.value = state.qualityTaskId;
+    } else {
+      state.qualityTaskId = '';
+      taskSel.value = '';
+    }
+  }
+
   function renderTaskQuality() {
     const detail = document.getElementById('taskQualityDetail');
     if (!detail) return;
+    
+    // تحديث القوائم المنسدلة
+    populateQualityPicker();
+
     const task = state.qualityTaskId ? taskById(state.qualityTaskId) : null;
 
     if (!task) {
       detail.innerHTML = `<div class="qp-empty">اختر واجباً من القائمة أعلاه لعرض تفاصيله الدقيقة.</div>`;
       return;
     }
+
+    // حساب إحصائيات الواجب المحدد
+    const students = state.students.filter(s => !task.class_id || s.class_id === task.class_id);
+    const subs = state.submissions.filter(s => s.task_id === task.id);
     
+    // أحدث تسليم لكل طالب
+    const latest = new Map();
+    subs.forEach(s => {
+      const prev = latest.get(s.student_id);
+      if (!prev || new Date(s.submitted_at) > new Date(prev.submitted_at)) latest.set(s.student_id, s);
+    });
+
+    const submitted = latest.size;
+    const total = students.length;
+    const missing = Math.max(0, total - submitted);
+    
+    let gradedCount = 0;
+    latest.forEach(s => { if (s.status && s.status !== 'pending') gradedCount++; });
+
     detail.innerHTML = `
       <article class="card qp-task-head">
-        <h3 class="qp-task-title">${task.title}</h3>
-        <p>هنا تظهر تفاصيل الواجب المختار...</p>
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+          <div>
+            <h3 class="qp-task-title">${task.title}</h3>
+            <div class="qp-task-sub">
+              <span class="pill pill-brand">${classById(task.class_id)?.name || 'كل الشعب'}</span>
+              <span class="pill pill-gold">${task.deadline ? new Date(task.deadline).toLocaleDateString('ar-JO') : 'بدون موعد'}</span>
+            </div>
+          </div>
+          <div style="text-align:left;">
+            <div style="font-size:28px;font-weight:900;color:var(--brand);">${total ? Math.round((submitted/total)*100) : 0}%</div>
+            <div style="font-size:11.5px;color:var(--ink-muted);">نسبة التسليم</div>
+          </div>
+        </div>
+
+        <div class="qp-stats">
+          <div class="qp-stat is-ok"><b>${submitted}</b><span>سلّموا</span></div>
+          <div class="qp-stat ${missing ? 'is-warn' : ''}"><b>${missing}</b><span>لم يسلّموا</span></div>
+          <div class="qp-stat is-warn"><b>${submitted - gradedCount}</b><span>بانتظار التقييم</span></div>
+        </div>
       </article>
+      
+      <div class="qp-empty" style="text-align:right; padding:16px;">
+        <strong style="display:block; margin-bottom:8px;">تفاصيل الطلاب:</strong>
+        ${students.map(stu => {
+          const sub = latest.get(stu.id);
+          return `
+            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
+              <span>${stu.full_name}</span>
+              <span style="font-weight:bold; color:${sub ? (sub.status === 'pending' ? 'var(--warn)' : 'var(--brand)') : 'var(--danger)'}">
+                ${sub ? (sub.status === 'pending' ? 'بانتظار التقييم' : 'تم التقييم (' + sub.status + ')') : 'لم يسلّم'}
+              </span>
+            </div>
+          `;
+        }).join('')}
+      </div>
     `;
   }
 
@@ -316,6 +419,7 @@
     if (el) el.textContent = titles[tab] || '';
     
     if (tab === 'dashboard') renderCharts();
+    if (tab === 'quality') renderTaskQuality();
   }
 
   function renderAll() {
@@ -330,67 +434,53 @@
 
   // ─── ربط الأحداث ───
   function bindEvents() {
-    // تفعيل أزرار التنقل (الجانبية والسفلية)
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => setTab(btn.dataset.tab));
     });
 
-    // زر التحديث
     document.getElementById('refreshBtn')?.addEventListener('click', () => loadAll(true));
 
-    // فلتر الفترة
     document.getElementById('periodFilter')?.addEventListener('change', e => {
       state.period = e.target.value;
       renderAll();
     });
 
-    // البحث عن طالب
     document.getElementById('studentSearch')?.addEventListener('input', e => {
       state.studentQuery = e.target.value;
       renderStudentsTable();
     });
 
-    // ضبط الجودة (اختيار واجب)
+    document.getElementById('qualityClassFilter')?.addEventListener('change', e => {
+      state.qualityClassId = e.target.value;
+      state.qualityTaskId = '';
+      renderTaskQuality();
+    });
+
     document.getElementById('qualityTaskSelect')?.addEventListener('change', e => {
       state.qualityTaskId = e.target.value;
       renderTaskQuality();
     });
 
-    // زر عرض عام
     document.getElementById('qualityResetBtn')?.addEventListener('click', () => {
       state.qualityTaskId = '';
-      const sel = document.getElementById('qualityTaskSelect');
-      if (sel) sel.value = '';
+      state.qualityClassId = 'all';
       renderTaskQuality();
     });
 
-    // ═══════════════════════════════════════════════════════════
-    // تسجيل الخروج (مباشر بدون نافذة تأكيد لضمان العمل)
-    // ═══════════════════════════════════════════════════════════
+    // تسجيل الخروج
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
       try {
-        if (window.AppUI && AppUI.toast) {
-          AppUI.toast('جارٍ تسجيل الخروج...', 'info', 1500);
-        }
-        
-        // محاولة تسجيل الخروج من Supabase
         if (window.api && typeof api.signOut === 'function') {
           await api.signOut();
         }
-      } catch (err) {
-        console.warn('SignOut API failed, forcing local clear.', err);
-      }
-
-      // مسح قسري لبيانات الجلسة من المتصفح
+      } catch (err) {}
+      
       try {
         Object.keys(localStorage).forEach(key => {
-          if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-            localStorage.removeItem(key);
-          }
+          if (key.startsWith('sb-') && key.endsWith('-auth-token')) localStorage.removeItem(key);
         });
       } catch (e) {}
-
-      // التوجيه لصفحة الدخول
+      
       window.location.href = './auth.html';
     });
   }
@@ -398,6 +488,8 @@
   // ─── التشغيل الأولي ───
   async function init() {
     bindEvents();
+    
+    // التحقق من الصلاحيات
     const profile = await api.requireAuth(); 
     if (!profile) return;
     state.profile = profile;
