@@ -36,7 +36,8 @@
       const [classes, tasks, submissions, students, teachers] = await Promise.all([
         api.getClasses(),
         api.getTasks(),
-        api.getSubmissionsForTeacher(),
+                // محاولة جلب التسليمات بطريقة تناسب المدقق
+        (api.getAllSubmissions ? api.getAllSubmissions() : api.getSubmissionsForTeacher()),
         api.getStudentsInMyClasses(),
         api.getAllTeachers ? api.getAllTeachers() : Promise.resolve([])
       ]);
