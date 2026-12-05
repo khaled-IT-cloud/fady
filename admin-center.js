@@ -357,12 +357,40 @@
     });
 
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
-      const ok = await AppUI.confirmDialog({ title: 'تسجيل الخروج', text: 'هل أنت متأكد؟', confirmText: 'خروج', danger: true });
+      // 1. تأكيد من المستخدم
+      const ok = await AppUI.confirmDialog({ 
+        title: 'تسجيل الخروج', 
+        text: 'هل أنت متأكد من رغبتك في تسجيل الخروج؟', 
+        confirmText: 'تسجيل الخروج', 
+        danger: true 
+      });
+      
       if (!ok) return;
-      await api.signOut();
-      location.href = './auth.html';
+      
+      // 2. محاولة تسجيل الخروج عبر Supabase
+      try {
+        if (api && typeof api.signOut === 'function') {
+          await api.signOut();
+        }
+      } catch (err) {
+        console.warn('Supabase signOut failed, forcing local logout', err);
+      }
+      
+      // 3. تنظيف الذاكرة المحلية (حذف توكن الجلسة الخاص بـ Supabase)
+      try {
+        // Supabase يخزن الجلسة تحت مفتاح يبدأ بـ sb- وينتهي بـ auth-token
+        Object.keys(localStorage).forEach(key => {
+          if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+            localStorage.removeItem(key);
+          }
+        });
+        // حذف أي بيانات أخرى متعلقة بالمنصة
+        localStorage.removeItem('sirb_school_theme'); // اختياري: لحذف الثيم أيضاً
+      } catch (e) {}
+      
+      // 4. إعادة التوجيه فوراً لصفحة الدخول
+      window.location.href = './auth.html';
     });
-  }
 
   // ─── التشغيل الأولي ───
   async function init() {
