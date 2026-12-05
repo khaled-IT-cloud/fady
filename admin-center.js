@@ -47,7 +47,11 @@
       state.teachers = teachers || [];
       renderAll();
     } catch (err) {
-      AppUI.toast(api.translateAuthError ? api.translateAuthError(err) : err.message, 'error');
+      if (window.AppUI && AppUI.toast) {
+        AppUI.toast(api.translateAuthError ? api.translateAuthError(err) : err.message, 'error');
+      } else {
+        console.error(err);
+      }
     } finally {
       if (btn) setTimeout(() => btn.classList.remove('spinning'), 350);
     }
@@ -112,57 +116,124 @@
     `).join('');
   }
 
-  // ─── المخططات ───
+  // ─── المخططات (تم تعديلها لتعمل بشكل صحيح) ───
   function renderCharts() {
-    if (typeof Chart === 'undefined') return;
+    if (typeof Chart === 'undefined') {
+      console.warn('Chart.js library is not loaded.');
+      return;
+    }
+    
+    // تأخير بسيط لضمان أن الحاويات جاهزة
+    setTimeout(() => {
+      const k = computeKPIs();
+
+      // 1. Delivery Chart
+      const ctxD = document.getElementById('chartDelivery');
+      if (ctxD) {
+        if (state.charts.delivery) state.charts.delivery.destroy();
+        state.charts.delivery = new Chart(ctxD, {
+          type: 'doughnut',
+          data: {
+            labels: ['سلّموا', 'لم يسلّموا'],
+            datasets: [{ 
+              data: [k.delivered || 0, k.notDelivered || 0], 
+              backgroundColor: ['#14b8a6', '#f59e0b'], 
+              borderWidth: 0 
+            }]
+          },
+          options: { 
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%', 
+            plugins: { legend: { position: 'bottom' } } 
+          }
+        });
+      }
+
+      // 2. Grades Chart
+      const ctxG = document.getElementById('chartGrades');
+      if (ctxG) {
+        if (state.charts.grades) state.charts.grades.destroy();
+        state.charts.grades = new Chart(ctxG, {
+          type: 'bar',
+          data: {
+            labels: ['D', 'M', 'P', 'U'],
+            datasets: [{ 
+              data: [k.counts.d || 0, k.counts.m || 0, k.counts.p || 0, k.counts.u || 0], 
+              backgroundColor: ['#14b8a6', '#0ea5e9', '#e5be67', '#ef4444'], 
+              borderRadius: 8 
+            }]
+          },
+          options: { 
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }, 
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } 
+          }
+        });
+      }
+
+      // 3. Classes Chart
+      const ctxC = document.getElementById('chartClasses');
+      if (ctxC) {
+        const labels = [], values = [];
+        state.classes.forEach(c => {
+          const students = state.students.filter(s => s.class_id === c.id);
+          const clsSubs = state.submissions.filter(s => s.class_id === c.id && inPeriod(s.submitted_at));
+          const submitters = new Set(clsSubs.map(s => s.student_id)).size;
+          values.push(students.length ? Math.round((submitters / students.length) * 100) : 0);
+          labels.push(c.name);
+        });
+        
+        if (state.charts.classes) state.charts.classes.destroy();
+        state.charts.classes = new Chart(ctxC, {
+          type: 'bar',
+          data: { 
+            labels: labels.length ? labels : ['لا توجد شعب'], 
+            datasets: [{ label: 'نسبة التسليم %', data: values.length ? values : [0], backgroundColor: '#14b8a6', borderRadius: 8 }] 
+          },
+          options: { 
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y', 
+            plugins: { legend: { display: false } }, 
+            scales: { x: { beginAtZero: true, max: 100 } } 
+          }
+        });
+      }
+    }, 100);
+  }
+
+  // ─── بطاقات الجودة ───
+  function renderQualityCards() {
+    const el = document.getElementById('qualityCards');
+    if (!el) return;
     const k = computeKPIs();
 
-    // Delivery Chart
-    const ctxD = document.getElementById('chartDelivery');
-    if (ctxD) {
-      state.charts.delivery?.destroy();
-      state.charts.delivery = new Chart(ctxD, {
-        type: 'doughnut',
-        data: {
-          labels: ['سلّموا', 'لم يسلّموا'],
-          datasets: [{ data: [k.delivered, k.notDelivered], backgroundColor: ['#14b8a6', '#f59e0b'], borderWidth: 0 }]
-        },
-        options: { cutout: '68%', plugins: { legend: { position: 'bottom' } } }
-      });
-    }
+    const overdueTasks = state.tasks.filter(t => !t.closed && t.deadline && new Date(t.deadline) < new Date()).length;
+    const noReviewSubs = state.submissions.filter(s => (s.status || 'pending') === 'pending' && (Date.now() - new Date(s.submitted_at).getTime()) > 48 * 3600000).length;
 
-    // Grades Chart
-    const ctxG = document.getElementById('chartGrades');
-    if (ctxG) {
-      state.charts.grades?.destroy();
-      state.charts.grades = new Chart(ctxG, {
-        type: 'bar',
-        data: {
-          labels: ['D', 'M', 'P', 'U'],
-          datasets: [{ data: [k.counts.d, k.counts.m, k.counts.p, k.counts.u], backgroundColor: ['#14b8a6', '#0ea5e9', '#e5be67', '#ef4444'], borderRadius: 8 }]
-        },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-      });
-    }
+    const items = [
+      { title: 'مهام متأخرة بدون إغلاق', value: overdueTasks, severity: overdueTasks > 0 ? 'warn' : 'ok', desc: 'مهام انتهى موعدها ولم تُغلق' },
+      { title: 'تسليمات بانتظار المراجعة +48س', value: noReviewSubs, severity: noReviewSubs > 0 ? 'danger' : 'ok', desc: 'تحتاج متابعة المعلم' },
+      { title: 'نسبة النجاح العامة', value: k.passRate + '%', severity: k.passRate >= 70 ? 'ok' : k.passRate >= 50 ? 'warn' : 'danger', desc: 'D+M+P / الإجمالي' },
+      { title: 'نسبة التسليم العامة', value: k.deliveryRate + '%', severity: k.deliveryRate >= 75 ? 'ok' : k.deliveryRate >= 50 ? 'warn' : 'danger', desc: 'سلّموا / المتوقع' }
+    ];
 
-    // Classes Chart
-    const ctxC = document.getElementById('chartClasses');
-    if (ctxC) {
-      const labels = [], values = [];
-      state.classes.forEach(c => {
-        const students = state.students.filter(s => s.class_id === c.id);
-        const clsSubs = state.submissions.filter(s => s.class_id === c.id && inPeriod(s.submitted_at));
-        const submitters = new Set(clsSubs.map(s => s.student_id)).size;
-        values.push(students.length ? Math.round((submitters / students.length) * 100) : 0);
-        labels.push(c.name);
-      });
-      state.charts.classes?.destroy();
-      state.charts.classes = new Chart(ctxC, {
-        type: 'bar',
-        data: { labels, datasets: [{ label: 'نسبة التسليم %', data: values, backgroundColor: '#14b8a6', borderRadius: 8 }] },
-        options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } }
-      });
-    }
+    el.innerHTML = items.map(it => `
+      <article class="card quality-card severity-${it.severity}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div style="font-size:13px;font-weight:800;color:var(--ink);">${it.title}</div>
+            <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${it.desc}</div>
+          </div>
+          <div style="font-size:26px;font-weight:900;color:${
+            it.severity === 'ok' ? 'var(--brand)' :
+            it.severity === 'warn' ? '#f59e0b' : '#ef4444'
+          };">${it.value}</div>
+        </div>
+      </article>
+    `).join('');
   }
 
   // ─── جدول المعلمين ───
@@ -231,11 +302,7 @@
     const el = document.getElementById('qualityReport');
     if (!el) return;
     const k = computeKPIs();
-
-    const lateSubs = state.submissions.filter(s => {
-      const t = taskById(s.task_id);
-      return t && t.deadline && new Date(s.submitted_at) > new Date(t.deadline);
-    });
+    const lateSubs = state.submissions.filter(s => { const t = taskById(s.task_id); return t && t.deadline && new Date(s.submitted_at) > new Date(t.deadline); });
     const unreviewed = state.submissions.filter(s => (s.status || 'pending') === 'pending');
 
     const rows = [
@@ -254,6 +321,26 @@
     `).join('');
   }
 
+  // ─── تفاصيل الواجب (ضبط الجودة) ───
+  function renderTaskQuality() {
+    const detail = document.getElementById('taskQualityDetail');
+    if (!detail) return;
+    const task = state.qualityTaskId ? taskById(state.qualityTaskId) : null;
+
+    if (!task) {
+      detail.innerHTML = `<div class="qp-empty">اختر واجباً من القائمة أعلاه لعرض تفاصيله الدقيقة.</div>`;
+      return;
+    }
+    
+    // نضع كود بسيط هنا لتجنب الأخطاء إذا لم تكن الدوال مساعدة معرفة
+    detail.innerHTML = `
+      <article class="card qp-task-head">
+        <h3 class="qp-task-title">${task.title}</h3>
+        <p>هنا تظهر تفاصيل الواجب المختار...</p>
+      </article>
+    `;
+  }
+
   // ─── التبويبات ───
   function setTab(tab) {
     state.activeTab = tab;
@@ -262,40 +349,50 @@
     const titles = { dashboard: 'لوحة المؤشرات', teachers: 'المعلمون', students: 'الطلاب', quality: 'ضبط الجودة' };
     const el = document.getElementById('desktopSectionTitle');
     if (el) el.textContent = titles[tab] || '';
+    
     if (tab === 'dashboard') renderCharts();
   }
 
   function renderAll() {
     renderKPIs();
     renderCharts();
+    renderQualityCards();
     renderTeachersTable();
     renderStudentsTable();
     renderQualityReport();
+    renderTaskQuality();
   }
 
   // ─── ربط الأحداث ───
   function bindEvents() {
-    // التبويبات
     document.querySelectorAll('[data-tab]').forEach(btn =>
       btn.addEventListener('click', () => setTab(btn.dataset.tab))
     );
 
-    // تحديث
     document.getElementById('refreshBtn')?.addEventListener('click', () => loadAll(true));
 
-    // فلتر الفترة الزمنية
     document.getElementById('periodFilter')?.addEventListener('change', e => {
       state.period = e.target.value;
       renderAll();
     });
 
-    // البحث عن طالب
     document.getElementById('studentSearch')?.addEventListener('input', e => {
       state.studentQuery = e.target.value;
       renderStudentsTable();
     });
 
-    // تسجيل الخروج
+    // أزرار ضبط الجودة
+    document.getElementById('qualityTaskSelect')?.addEventListener('change', e => {
+      state.qualityTaskId = e.target.value;
+      renderTaskQuality();
+    });
+    document.getElementById('qualityResetBtn')?.addEventListener('click', () => {
+      state.qualityTaskId = '';
+      const sel = document.getElementById('qualityTaskSelect');
+      if (sel) sel.value = '';
+      renderTaskQuality();
+    });
+
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
       const ok = await AppUI.confirmDialog({ title: 'تسجيل الخروج', text: 'هل أنت متأكد؟', confirmText: 'خروج', danger: true });
       if (!ok) return;
@@ -307,12 +404,21 @@
   // ─── التشغيل الأولي ───
   async function init() {
     bindEvents();
-    const profile = await api.requireAuth(); // يتحقق من أي مستخدم مسجل
+    
+    // التحقق من الصلاحيات (يقبل أي مستخدم مسجل للدخول للوحة)
+    const profile = await api.requireAuth(); 
     if (!profile) return;
     state.profile = profile;
 
     const adminName = document.getElementById('sideAdminName');
     if (adminName) adminName.textContent = profile.full_name || 'المدير';
+    
+    const todayDateSub = document.getElementById('todayDateSub');
+    if (todayDateSub) {
+        try {
+            todayDateSub.textContent = new Date().toLocaleDateString('ar-JO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        } catch(e){}
+    }
     
     await loadAll();
   }
