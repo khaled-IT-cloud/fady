@@ -116,18 +116,16 @@
     `).join('');
   }
 
-  // ─── المخططات (تم تعديلها لتعمل بشكل صحيح) ───
+  // ─── المخططات ───
   function renderCharts() {
     if (typeof Chart === 'undefined') {
       console.warn('Chart.js library is not loaded.');
       return;
     }
     
-    // تأخير بسيط لضمان أن الحاويات جاهزة
     setTimeout(() => {
       const k = computeKPIs();
 
-      // 1. Delivery Chart
       const ctxD = document.getElementById('chartDelivery');
       if (ctxD) {
         if (state.charts.delivery) state.charts.delivery.destroy();
@@ -135,22 +133,12 @@
           type: 'doughnut',
           data: {
             labels: ['سلّموا', 'لم يسلّموا'],
-            datasets: [{ 
-              data: [k.delivered || 0, k.notDelivered || 0], 
-              backgroundColor: ['#14b8a6', '#f59e0b'], 
-              borderWidth: 0 
-            }]
+            datasets: [{ data: [k.delivered || 0, k.notDelivered || 0], backgroundColor: ['#14b8a6', '#f59e0b'], borderWidth: 0 }]
           },
-          options: { 
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '68%', 
-            plugins: { legend: { position: 'bottom' } } 
-          }
+          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' } } }
         });
       }
 
-      // 2. Grades Chart
       const ctxG = document.getElementById('chartGrades');
       if (ctxG) {
         if (state.charts.grades) state.charts.grades.destroy();
@@ -158,22 +146,12 @@
           type: 'bar',
           data: {
             labels: ['D', 'M', 'P', 'U'],
-            datasets: [{ 
-              data: [k.counts.d || 0, k.counts.m || 0, k.counts.p || 0, k.counts.u || 0], 
-              backgroundColor: ['#14b8a6', '#0ea5e9', '#e5be67', '#ef4444'], 
-              borderRadius: 8 
-            }]
+            datasets: [{ data: [k.counts.d || 0, k.counts.m || 0, k.counts.p || 0, k.counts.u || 0], backgroundColor: ['#14b8a6', '#0ea5e9', '#e5be67', '#ef4444'], borderRadius: 8 }]
           },
-          options: { 
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }, 
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } 
-          }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
         });
       }
 
-      // 3. Classes Chart
       const ctxC = document.getElementById('chartClasses');
       if (ctxC) {
         const labels = [], values = [];
@@ -184,21 +162,11 @@
           values.push(students.length ? Math.round((submitters / students.length) * 100) : 0);
           labels.push(c.name);
         });
-        
         if (state.charts.classes) state.charts.classes.destroy();
         state.charts.classes = new Chart(ctxC, {
           type: 'bar',
-          data: { 
-            labels: labels.length ? labels : ['لا توجد شعب'], 
-            datasets: [{ label: 'نسبة التسليم %', data: values.length ? values : [0], backgroundColor: '#14b8a6', borderRadius: 8 }] 
-          },
-          options: { 
-            responsive: true,
-            maintainAspectRatio: false,
-            indexAxis: 'y', 
-            plugins: { legend: { display: false } }, 
-            scales: { x: { beginAtZero: true, max: 100 } } 
-          }
+          data: { labels: labels.length ? labels : ['لا توجد شعب'], datasets: [{ label: 'نسبة التسليم %', data: values.length ? values : [0], backgroundColor: '#14b8a6', borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, max: 100 } } }
         });
       }
     }, 100);
@@ -227,10 +195,7 @@
             <div style="font-size:13px;font-weight:800;color:var(--ink);">${it.title}</div>
             <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${it.desc}</div>
           </div>
-          <div style="font-size:26px;font-weight:900;color:${
-            it.severity === 'ok' ? 'var(--brand)' :
-            it.severity === 'warn' ? '#f59e0b' : '#ef4444'
-          };">${it.value}</div>
+          <div style="font-size:26px;font-weight:900;color:${it.severity === 'ok' ? 'var(--brand)' : it.severity === 'warn' ? '#f59e0b' : '#ef4444'};">${it.value}</div>
         </div>
       </article>
     `).join('');
@@ -321,7 +286,7 @@
     `).join('');
   }
 
-  // ─── تفاصيل الواجب (ضبط الجودة) ───
+  // ─── تفاصيل الواجب ───
   function renderTaskQuality() {
     const detail = document.getElementById('taskQualityDetail');
     if (!detail) return;
@@ -332,7 +297,6 @@
       return;
     }
     
-    // نضع كود بسيط هنا لتجنب الأخطاء إذا لم تكن الدوال مساعدة معرفة
     detail.innerHTML = `
       <article class="card qp-task-head">
         <h3 class="qp-task-title">${task.title}</h3>
@@ -381,7 +345,6 @@
       renderStudentsTable();
     });
 
-    // أزرار ضبط الجودة
     document.getElementById('qualityTaskSelect')?.addEventListener('change', e => {
       state.qualityTaskId = e.target.value;
       renderTaskQuality();
@@ -404,8 +367,6 @@
   // ─── التشغيل الأولي ───
   async function init() {
     bindEvents();
-    
-    // التحقق من الصلاحيات (يقبل أي مستخدم مسجل للدخول للوحة)
     const profile = await api.requireAuth(); 
     if (!profile) return;
     state.profile = profile;
