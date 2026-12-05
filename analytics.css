@@ -49,6 +49,7 @@
   .charts-grid { grid-template-columns: 1fr; }
   .chart-wrap { height: 200px; }
 }
+<<<<<<< HEAD
 
 /* ═══ ضبط الجودة: اختيار الواجب + تفاصيله ═══ */
 .qp-picker {
@@ -159,3 +160,5 @@
   .qp-chip { flex-shrink: 0; }
   .qp-picker > .qp-field:last-child > label { display: none; }
 }
+=======
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df

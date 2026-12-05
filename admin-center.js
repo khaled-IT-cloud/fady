@@ -10,11 +10,15 @@
     period: '30',
     activeTab: 'dashboard',
     charts: {},
+<<<<<<< HEAD
     studentQuery: '',
     qualityClassId: 'all',
     qualityTaskId: '',
     qpFilter: 'all',
     qpQuery: ''
+=======
+    studentQuery: ''
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
   };
 
   const classById = id => state.classes.find(c => c.id === id);
@@ -336,6 +340,7 @@
     `).join('');
   }
 
+<<<<<<< HEAD
   // ═══════════════════════════════════════════════════════════
   // ضبط الجودة — اختيار واجب محدد وعرض تفاصيله
   // ═══════════════════════════════════════════════════════════
@@ -697,6 +702,8 @@
     );
   }
 
+=======
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
   function renderAll() {
     renderKPIs();
     renderDeliveryChart();
@@ -705,9 +712,13 @@
     renderQualityCards();
     renderTeachersTable();
     renderStudentsTable();
+<<<<<<< HEAD
     populateQualityPicker();
     renderQualityReport();
     renderTaskQuality();
+=======
+    renderQualityReport();
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
   }
 
   // ─── التنقل والفلترة ───
@@ -718,11 +729,14 @@
     const titles = { dashboard: 'لوحة المؤشرات', teachers: 'المعلمون', students: 'الطلاب', quality: 'ضبط الجودة' };
     const el = document.getElementById('desktopSectionTitle');
     if (el) el.textContent = titles[tab] || '';
+<<<<<<< HEAD
     if (tab === 'quality') {
       populateQualityPicker();
       renderQualityReport();
       renderTaskQuality();
     }
+=======
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
   }
 
   function bindEvents() {
@@ -738,6 +752,7 @@
       state.studentQuery = e.target.value;
       renderStudentsTable();
     });
+<<<<<<< HEAD
     document.getElementById('exportQualityBtn')?.addEventListener('click', exportQualityCSV);
     document.getElementById('qualityClassFilter')?.addEventListener('change', e => {
       state.qualityClassId = e.target.value;
@@ -793,6 +808,22 @@
       } catch {
         AppUI.toast('تعذر فتح الملف — جرّب لاحقاً', 'error');
       }
+=======
+    document.getElementById('exportQualityBtn')?.addEventListener('click', () => {
+      const k = computeKPIs();
+      AppUI.exportCSV(
+        `تقرير-جودة-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['المؤشر', 'القيمة'],
+        [
+          ['إجمالي الطلاب', k.totalStudents],
+          ['نسبة التسليم', k.deliveryRate + '%'],
+          ['نسبة النجاح', k.passRate + '%'],
+          ['لم يسلّموا', k.notDelivered],
+          ['بانتظار المراجعة', k.pending],
+          ['متوسط وقت المراجعة (ساعة)', k.avgReviewHours]
+        ]
+      );
+>>>>>>> 68c4c636d445f3a56c5debc9869359e902f090df
     });
     document.getElementById('signOutBtn')?.addEventListener('click', async () => {
       if (!confirm('تسجيل الخروج؟')) return;
