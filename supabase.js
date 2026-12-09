@@ -41,6 +41,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const ALLOWED = [
   'application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/zip', 'text/plain'
 ];
 
@@ -49,6 +50,7 @@ function fileIcon(type, name) {
   if (t.includes('pdf') || n.endsWith('.pdf')) return { label: 'PDF', color: '#b3402e' };
   if (t.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/.test(n)) return { label: 'IMG', color: '#0f5e54' };
   if (t.includes('word') || /\.(docx?|rtf)$/.test(n)) return { label: 'DOC', color: '#1e5fa8' };
+  if (t.includes('presentation') || t.includes('powerpoint') || /\.pptx?$/.test(n)) return { label: 'PPT', color: '#c65324' };
   if (t.includes('zip') || /\.(zip|rar|7z)$/.test(n)) return { label: 'ZIP', color: '#8a5a1e' };
   return { label: 'FILE', color: '#5c6f69' };
 }
@@ -67,7 +69,7 @@ function humanSize(b) {
 
 function validateFile(f) {
   if (f.size > MAX_SIZE) return `الملف "${f.name}" أكبر من ${MAX_SIZE / 1024 / 1024}MB`;
-  if (f.type && !ALLOWED.includes(f.type) && !f.name.match(/\.(pdf|png|jpe?g|webp|docx?|zip|txt)$/i)) {
+  if (f.type && !ALLOWED.includes(f.type) && !f.name.match(/\.(pdf|png|jpe?g|webp|docx?|pptx?|zip|txt)$/i)) {
     return `نوع الملف "${f.name}" غير مدعوم`;
   }
   return null;
