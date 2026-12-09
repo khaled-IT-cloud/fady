@@ -45,6 +45,40 @@ const ALLOWED = [
   'application/zip', 'text/plain'
 ];
 
+function getFileContentType(file) {
+  const name = (file?.name || '').toLowerCase();
+  if (name.endsWith('.pdf')) return 'application/pdf';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.doc')) return 'application/msword';
+  if (name.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (name.endsWith('.ppt')) return 'application/vnd.ms-powerpoint';
+  if (name.endsWith('.pptx')) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if (name.endsWith('.zip')) return 'application/zip';
+  if (name.endsWith('.txt')) return 'text/plain';
+  if (file?.type) return file.type;
+  return 'application/octet-stream';
+}
+
+async function uploadStorageObject(sb, path, file) {
+  const contentType = getFileContentType(file);
+  let result = await sb.storage.from('submissions').upload(path, file, {
+    contentType,
+    upsert: false
+  });
+  if (result.error && contentType !== 'application/octet-stream') {
+    const code = String(result.error.statusCode || '').toLower();
+    if (code === '400' || code === '415') {
+      result = await sb.storage.from('submissions').upload(path, file, {
+        contentType: 'application/octet-stream',
+        upsert: false
+      });
+    }
+  }
+  return result;
+}
+
 function fileIcon(type, name) {
   const t = (type || '').toLowerCase(), n = (name || '').toLowerCase();
   if (t.includes('pdf') || n.endsWith('.pdf')) return { label: 'PDF', color: '#b3402e' };
@@ -140,6 +174,9 @@ function translateAuthError(err) {
   if (low.includes('class') && (low.includes('code') || low.includes('not found') || low.includes('invalid'))) return 'كود الشعبة غير صحيح — تأكد منه من المعلم.';
   if (low.includes('row-level security') || low.includes('permission denied')) return 'ليس لديك صلاحية تنفيذ هذا الإجراء.';
   if (low.includes('duplicate key') || low.includes('unique')) return 'هذه القيمة مستخدمة مسبقاً — جرّب قيمة مختلفة.';
+  if (low.includes('bucket not found')) return 'حزمة التخزين غير موجودة في Supabase. راجع إعدادات Storage.';
+  if (low.includes('object not found')) return 'الملف غير موجود في التخزين. أعد رفعه من جديد.';
+  if (low.includes('mime') || low.includes('unsupported') || low.includes('content type')) return 'صيغة الملف غير مسموح بها في إعدادات التخزين.';
   return raw;
 }
 
@@ -331,7 +368,7 @@ const api = {
       for (const f of t.files) {
         const safeName = f.name.replace(/[^\w.\-]/g, '_');
         const path = `tasks/${saved.id}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type, upsert: false });
+        const { error: upErr } = await uploadStorageObject(sb, path, f);
         if (upErr) throw upErr;
         const { error: tfErr } = await sb.from('task_files').insert({
           task_id: saved.id,
@@ -393,7 +430,7 @@ const api = {
     try {
       for (const f of files) {
         const path = `${user.id}/${taskId}/${Date.now()}_${f.name.replace(/[^\w.\-]/g, '_')}`;
-        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type, upsert: false });
+        const { error: upErr } = await uploadStorageObject(sb, path, f);
         if (upErr) throw upErr;
         uploaded.push(path);
         const { error: fileErr } = await sb.from('submission_files').insert({
@@ -416,7 +453,7 @@ const api = {
       for (const f of feedbackFiles) {
         const safeName = f.name.replace(/[^\w.\-]/g, '_');
         const path = `feedback/${id}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type, upsert: false });
+        const { error: upErr } = await uploadStorageObject(sb, path, f);
         if (upErr) throw upErr;
         const { error: ffErr } = await sb.from('submission_feedback_files').insert({
           submission_id: id,
@@ -451,8 +488,16 @@ const api = {
   async getFileUrl(path) {
     const sb = await getSB();
     const { data, error } = await sb.storage.from('submissions').createSignedUrl(path, 3600);
-    if (error) throw error;
-    return data.signedUrl;
+    if (!error && data?.signedUrl) return data.signedUrl;
+
+    const publicUrl = sb.storage.from('submissions').getPublicUrl(path)?.data?.publicUrl;
+    if (publicUrl) {
+      try {
+        const probe = await fetch(publicUrl, { method: 'HEAD' });
+        if (probe.ok) return publicUrl;
+      } catch {}
+    }
+    throw error || new Error('Object not found');
   },
   async getStudentsInMyClasses() {
     const sb = await getSB();
@@ -546,7 +591,7 @@ const api = {
     if (files && files.length) {
       for (const f of files) {
         const path = `chat/${user.id}/${msg.id}/${Date.now()}_${f.name.replace(/[^\w.\-]/g, '_')}`;
-        const { error: upErr } = await sb.storage.from('submissions').upload(path, f, { contentType: f.type });
+        const { error: upErr } = await uploadStorageObject(sb, path, f);
         if (upErr) throw upErr;
 
         await sb.from('message_files').insert({
