@@ -357,7 +357,7 @@
 
     const uploadHtml = open ? `
       <div class="field">
-        <label>رفع ملفات الواجب (PDF، صور، وورد، باوربوينت، ZIP — حتى 10MB للملف)</label>
+        <label>رفع ملفات الواجب (PDF، صور، وورد، باوربوينت، ZIP — حتى 30MB للملف)</label>
         <div class="dropzone" id="stuDropzone" role="button" tabindex="0">
           <input type="file" id="stuFilePicker" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.zip,.txt">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>

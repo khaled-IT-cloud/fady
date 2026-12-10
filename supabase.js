@@ -37,7 +37,7 @@ async function getSB() {
 }
 
 // ─── أدوات مساعدة (محفوظة بالكامل للتوافق التام) ───
-const MAX_SIZE = 10 * 1024 * 1024;
+const MAX_SIZE = 30 * 1024 * 1024;
 const ALLOWED = [
   'application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp',
   'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

@@ -445,7 +445,7 @@
             <label for="fTaskFiles">إرفاق ملفات مع المهمة (اختياري — PDF، صور، Word، PowerPoint، ZIP)</label>
             <input id="fTaskFiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.zip,.txt" style="display:none;">
             <button type="button" class="btn btn-surface btn-sm" id="pickTaskFilesBtn" style="width:100%;justify-content:center;border-style:dashed;">
-              + اختر ملفات لإرفاقها للطلاب (حتى 10MB لكل ملف)
+              + اختر ملفات لإرفاقها للطلاب (حتى 30MB لكل ملف)
             </button>
             <div class="files-list" id="pickedTaskFilesList" style="margin-top:8px;"></div>
           </div>
@@ -669,7 +669,7 @@
             <label for="fReviewFiles">إرفاق ملفات للطالب مع التقييم (اختياري — PDF، صور، Word، PowerPoint، ZIP)</label>
             <input id="fReviewFiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.zip,.txt" style="display:none;">
             <button type="button" class="btn btn-surface btn-sm" id="pickReviewFilesBtn" style="width:100%;justify-content:center;border-style:dashed;">
-              + اختر ملفات لإرسالها للطالب مع التقييم (حتى 10MB لكل ملف)
+              + اختر ملفات لإرسالها للطالب مع التقييم (حتى 30MB لكل ملف)
             </button>
             <div class="files-list" id="pickedReviewFilesList" style="margin-top:8px;"></div>
           </div>
